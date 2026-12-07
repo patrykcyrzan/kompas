@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDUI + Rich Text — Dokument Architektoniczny i Roboczy</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --code-bg: #f1f5f9;
+      --radius: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Action Bar (screen only) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      white-space: nowrap;
+    }
+
+    .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .badge-purple { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+
+    .btn-print {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-print:hover { opacity: 0.9; }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--bg); }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Collapsible JSON blocks */
+    details.json-fold {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      margin: 12px 0 16px;
+      overflow: hidden;
+    }
+
+    details.json-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+    }
+
+    details.json-fold > summary::-webkit-details-marker { display: none; }
+
+    details.json-fold > summary::before {
+      content: "▸";
+      color: var(--accent);
+      font-size: 13px;
+      margin-right: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    details.json-fold[open] > summary::before {
+      content: "▾";
+    }
+
+    details.json-fold > summary .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    details.json-fold[open] > summary {
+      border-bottom: 1px solid var(--border);
+      background: #f1f5f9;
+    }
+
+    details.json-fold pre {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+    }
+
+    /* Main Document Sheet */
+    .page {
+      max-width: 980px;
+      margin: 28px auto 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 48px 56px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Header / Cover */
+    .doc-header {
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+
+    .doc-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .doc-header h1 {
+      margin: 0 0 10px;
+      font-size: 29px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .doc-subtitle {
+      margin: 0 0 20px;
+      font-size: 15px;
+      color: var(--text-muted);
+      max-width: 760px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .meta-item span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-item strong { font-weight: 600; color: var(--text); }
+
+    /* TOC */
+    .toc {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 36px;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      columns: 2;
+      column-gap: 32px;
+      font-size: 13.5px;
+    }
+
+    .toc li { margin-bottom: 5px; break-inside: avoid; }
+    .toc a { color: var(--text); text-decoration: none; }
+    .toc a:hover { color: var(--accent); text-decoration: underline; }
+
+    /* Headings */
+    section { margin-top: 38px; }
+
+    h2 {
+      font-size: 20.5px;
+      line-height: 1.25;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .sec-num {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h3 { font-size: 16px; line-height: 1.35; margin: 22px 0 8px; color: var(--text); }
+    h4 { font-size: 14px; margin: 14px 0 6px; color: var(--text); }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin-bottom: 5px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      break-inside: avoid;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .callout-info { background: var(--accent-soft); border-color: var(--accent-border); border-left-color: var(--accent); }
+    .callout-info .callout-title { color: var(--accent); }
+    .callout-ok { background: var(--ok-soft); border-color: var(--ok-border); border-left-color: var(--ok); }
+    .callout-ok .callout-title { color: var(--ok); }
+    .callout-warn { background: var(--warn-soft); border-color: var(--warn-border); border-left-color: var(--warn); }
+    .callout-warn .callout-title { color: var(--warn); }
+    .callout-danger { background: var(--danger-soft); border-color: var(--danger-border); border-left-color: var(--danger); }
+    .callout-danger .callout-title { color: var(--danger); }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 14px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background: var(--surface);
+      break-inside: avoid;
+    }
+
+    .card-backend { border-top: 3px solid var(--accent); }
+    .card-mobile { border-top: 3px solid var(--ok); }
+
+    .card h4 { margin-top: 0; margin-bottom: 8px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 18px;
+      font-size: 13.5px;
+      break-inside: auto;
+    }
+
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg);
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    /* Code */
+    code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--code-bg);
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    pre {
+      margin: 12px 0 16px;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      break-inside: avoid;
+    }
+
+    pre code { background: transparent; padding: 0; font-size: inherit; }
+
+    /* Diagram */
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: #ffffff;
+      margin: 16px 0;
+      break-inside: avoid;
+    }
+
+    .diagram-caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* Phase block */
+    .phase-block {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin: 16px 0;
+      background: var(--surface);
+      break-inside: avoid;
+    }
+
+    .phase-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phase-header h3 { margin: 0; font-size: 15.5px; }
+
+    /* Checklist */
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { position: relative; padding-left: 22px; margin-bottom: 6px; }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .decision-blank { color: var(--text-muted); font-style: italic; font-size: 12.5px; }
+
+    /* UI Preview box for RichText */
+    .ui-preview {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: #ffffff;
+      padding: 16px 18px;
+      margin: 12px 0 16px;
+      break-inside: avoid;
+    }
+    .ui-preview-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .rt-paragraph { margin: 0 0 10px; color: var(--text); }
+    .rt-bullets { list-style: none; padding: 0; margin: 0; }
+    .rt-bullets li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .rt-bullets li:last-child { margin-bottom: 0; }
+    .rt-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+    .rt-link {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 44px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .page { margin: 0; border: none; border-radius: 0; padding: 24px 18px; }
+      .meta-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .toc ol { columns: 1; }
+    }
+
+    @page { size: A4; margin: 15mm 14mm 15mm 14mm; }
+
+    @media print {
+      body { background: #ffffff; font-size: 10.2pt; line-height: 1.46; }
+      .toolbar { display: none !important; }
+      .page { max-width: none; margin: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; }
+      a { color: inherit; text-decoration: none; }
+      h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
+      .page-break { page-break-before: always; break-before: page; }
+      .card, .callout, pre, .diagram-box, .phase-block, tr { break-inside: avoid; }
+      pre { white-space: pre-wrap; word-break: break-word; font-size: 8.8pt; }
+      table { font-size: 9.2pt; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen-only toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>SDUI + Rich Text — Dokument Architektoniczny</span>
+      <span class="badge">Draft v0.6</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn-secondary" id="toggleAllJsonBtn" onclick="toggleAllJson()">Rozwiń wszystkie JSON-y</button>
+      <button class="btn-print" onclick="window.print()">Drukuj / Zapisz jako PDF</button>
+    </div>
+  </div>
+
+  <main class="page">
+
+    <!-- Cover / Header -->
+    <header class="doc-header">
+      <div class="doc-kicker">Architektura Aplikacji Mobilnej • Dokument Roboczy</div>
+      <h1>Server-Driven UI (SDUI) + Rich Text — Architektura i Plan Etapowego Wdrożenia</h1>
+      <p class="doc-subtitle">
+        Kompletny dokument projektowy dla własnego, lekkiego silnika SDUI opartego o Design System oraz osobnego, reużywalnego modułu strukturalnego stylowania tekstu (<code>RichText</code>).
+        Zawiera jasny podział odpowiedzialności <strong>Backend vs Mobile</strong> oraz plan szybkiego wdrożenia etapowego.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span>Status</span>
+          <strong>Roboczy (Draft v0.6)</strong>
+        </div>
+        <div class="meta-item">
+          <span>Platforma</span>
+          <strong>Android (Jetpack Compose)</strong>
+        </div>
+        <div class="meta-item">
+          <span>Architektura</span>
+          <strong>Modułowa • Component-Driven</strong>
+        </div>
+        <div class="meta-item">
+          <span>Aktualizacja</span>
+          <strong>2026-12-08</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Table of Contents -->
+    <nav class="toc" aria-label="Spis treści">
+      <div class="toc-title">Spis treści</div>
+      <ol>
+        <li><a href="#sec-1">Cel, filozofia i granice SDUI</a></li>
+        <li><a href="#sec-2">Architektura E2E i podział Backend vs Mobile</a></li>
+        <li><a href="#sec-3">Kontrakt danych (Schema, Tokeny, Limity)</a></li>
+        <li><a href="#sec-4">Wspólny mechanizm Rich Text (Strukturalny JSON)</a></li>
+        <li><a href="#sec-5">System Akcji i integracja z nawigacją</a></li>
+        <li><a href="#sec-6">Wersjonowanie, odporność i Kill Switch</a></li>
+        <li><a href="#sec-7">Stan lokalny, dane dynamiczne i sloty hybrydowe</a></li>
+        <li><a href="#sec-8">Wydajność, Cache, Sesja i Offline</a></li>
+        <li><a href="#sec-9">Analityka, Zgody, Bezpieczeństwo i a11y</a></li>
+        <li><a href="#sec-10">Architektura modułowa Android (Compose)</a></li>
+        <li><a href="#sec-11">Testowanie, Tooling i Workflow zespołowy</a></li>
+        <li><a href="#sec-12">Najczęstsze pułapki (Anti-patterns)</a></li>
+        <li><a href="#sec-13">Plan etapowego wdrożenia (Backend vs Mobile)</a></li>
+        <li><a href="#sec-14">Tablica decyzji roboczych</a></li>
+      </ol>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section id="sec-1">
+      <h2><span class="sec-num">01</span> Cel, filozofia i granice SDUI</h2>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Złota zasada naszego SDUI</div>
+        Nie budujemy „HTML-a ani CSS-a w JSON-ie”. Backend <strong>nie steruje pikselami</strong> (marginesami, fontami, kolorami HEX).
+        Backend steruje <strong>kompozycją semantycznych komponentów z naszego Design Systemu</strong>, ich kolejnością, widocznością, treścią (w tym strukturalnym <code>RichText</code>) i akcjami.
+      </div>
+
+      <h3>Poziomy zaawansowania — gdzie celujemy</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h4>Poziom 1: Kolejność i widoczność</h4>
+          <p>Backend decyduje, które sekcje pokazać i w jakiej kolejności. Komponenty są w 100% natywne.</p>
+          <p><span class="badge">Najniższy koszt</span></p>
+        </div>
+        <div class="card">
+          <h4>Poziom 2: Komponenty + Akcje</h4>
+          <p>Typowane komponenty DS, treść, warianty stylistyczne, Rich Text i deklaratywne akcje.</p>
+          <p><span class="badge badge-ok">Nasz cel docelowy</span></p>
+        </div>
+        <div class="card">
+          <h4>Poziom 3: Logika i formularze</h4>
+          <p>Wyrażenia warunkowe, dynamiczne formularze, ogólny <code>api_call</code> z walidacją z serwera.</p>
+          <p><span class="badge badge-warn">Poza zakresem MVP</span></p>
+        </div>
+      </div>
+
+      <h3>Dwa tryby osadzania: Embedded Slot vs Pełny Ekran</h3>
+      <p>
+        Ten sam silnik, ten sam parser i ten sam katalog komponentów obsługują <strong>oba tryby</strong> — nie musimy od razu budować całych ekranów w SDUI:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">Tryb</th>
+            <th style="width: 38%;">Zastosowanie i integracja</th>
+            <th style="width: 38%;">Zachowanie przy błędzie / braku danych / kill switchu</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Embedded Slot</strong><br/><span class="badge badge-ok">Rekomendowane na Etap 1</span></td>
+            <td>Pojedynczy komponent lub sekcja wstrzykiwana w istniejący natywny ekran (np. baner promocyjny, komunikat, karta z <code>RichText</code>) przez <code>SduiSlot(placementId)</code> lub <code>LazyListScope.sduiSlotItems(...)</code>.</td>
+            <td><strong>Graceful collapse (0 dp)</strong> — slot po prostu znika, a reszta natywnego ekranu działa całkowicie normalnie, bez ekranu błędu.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Pełny ekran SDUI</strong><br/><span class="badge">Etap 2+</span></td>
+            <td>Cały ekran zarządzany przez SDUI (<code>SduiScreen(screenId)</code>) z własnym <code>LazyColumn</code>, pull-to-refresh i opcjonalnymi <code>native_slot</code>.</td>
+            <td>Natywny ekran błędu z „Spróbuj ponownie” albo przełączenie przez kill switch na fallback (natywny widok / lokalny JSON w <code>assets</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Gdzie stosujemy SDUI, a gdzie NIE</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">Kategoria</th>
+            <th style="width: 38%;">Przykładowe ekrany</th>
+            <th style="width: 38%;">Uzasadnienie</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-ok">Idealne pod SDUI</span></td>
+            <td>Home / Feed, Promocje, Banery, Onboarding, Ekrany informacyjne, FAQ, Kolekcje</td>
+            <td>Częste zmiany biznesowe, A/B testy, personalizacja, układ oparty o listę sekcji.</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-warn">Hybrydowe</span></td>
+            <td>Szczegóły oferty/produktu, Profil, Kategorie</td>
+            <td>Układ sekcji i banery z SDUI; elementy z lokalnym stanem jako <code>native_slot</code>.</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-danger">NIE pod SDUI</span></td>
+            <td>Płatności / Checkout, Rozbudowane formularze, Mapy, Skanery, Flow offline-first</td>
+            <td>Dużo lokalnego stanu, wrażliwa walidacja, krytyczne wymagania UX i bezpieczeństwa.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-2">
+      <h2><span class="sec-num">02</span> Architektura E2E i podział Backend vs Mobile</h2>
+      <p>
+        Kluczem do prostoty aplikacji mobilnej jest warstwa <strong>BFF (Backend-for-Frontend)</strong>. BFF zbiera dane z usług domenowych / CMS-a / eksperymentów i zwraca gotowy, zwalidowany kontrakt dopasowany do wersji aplikacji klienta.
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 840 215" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram przepływu SDUI">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Column 1: Sources -->
+          <rect x="10" y="16" width="150" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="85" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">CMS / Konfiguracja</text>
+          <text x="85" y="51" text-anchor="middle" font-size="10" fill="#475569">Treści, kampanie</text>
+
+          <rect x="10" y="80" width="150" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="85" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Usługi Domenowe</text>
+          <text x="85" y="115" text-anchor="middle" font-size="10" fill="#475569">Dane użytkownika</text>
+
+          <rect x="10" y="144" width="150" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="85" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">A/B &amp; Feature Flags</text>
+          <text x="85" y="179" text-anchor="middle" font-size="10" fill="#475569">Segmentacja, kill switch</text>
+
+          <line x1="160" y1="39" x2="212" y2="84" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="160" y1="103" x2="212" y2="103" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="160" y1="167" x2="212" y2="122" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Column 2: BFF -->
+          <rect x="216" y="36" width="174" height="134" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="303" y="60" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">BACKEND (SDUI BFF)</text>
+          <text x="303" y="81" text-anchor="middle" font-size="10.5" fill="#0f172a">• Składanie sekcji ekranu</text>
+          <text x="303" y="98" text-anchor="middle" font-size="10.5" fill="#0f172a">• Filtracja po X-SDUI-Version</text>
+          <text x="303" y="115" text-anchor="middle" font-size="10.5" fill="#0f172a">• i18n, formatowanie danych</text>
+          <text x="303" y="132" text-anchor="middle" font-size="10.5" fill="#0f172a">• Walidacja JSON Schema</text>
+          <text x="303" y="149" text-anchor="middle" font-size="10.5" fill="#0f172a">• Nagłówki ETag / Cache-Control</text>
+
+          <line x1="390" y1="103" x2="438" y2="103" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+          <text x="414" y="94" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">JSON</text>
+
+          <!-- Column 3: Mobile Engine -->
+          <rect x="442" y="18" width="184" height="170" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+          <text x="534" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">MOBILE (SDUI Engine)</text>
+
+          <rect x="456" y="52" width="156" height="30" rx="5" fill="#ffffff" stroke="#bbf7d0"/>
+          <text x="534" y="71" text-anchor="middle" font-size="10.2" fill="#0f172a">Parser (izolacja per sekcja)</text>
+
+          <rect x="456" y="90" width="156" height="30" rx="5" fill="#ffffff" stroke="#bbf7d0"/>
+          <text x="534" y="109" text-anchor="middle" font-size="10.2" fill="#0f172a">Mapper DTO → UI + Limity</text>
+
+          <rect x="456" y="128" width="156" height="30" rx="5" fill="#ffffff" stroke="#bbf7d0"/>
+          <text x="534" y="147" text-anchor="middle" font-size="10.2" fill="#0f172a">Action Dispatcher + Cache</text>
+
+          <line x1="626" y1="103" x2="668" y2="103" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+          <!-- Column 4: UI & Host -->
+          <rect x="672" y="28" width="158" height="66" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+          <text x="751" y="51" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Design System UI</text>
+          <text x="751" y="67" text-anchor="middle" font-size="10" fill="#475569">Compose + core:richtext</text>
+          <text x="751" y="81" text-anchor="middle" font-size="10" fill="#475569">+ native_slot</text>
+
+          <rect x="672" y="110" width="158" height="66" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.3"/>
+          <text x="751" y="133" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">Infrastruktura Apki</text>
+          <text x="751" y="149" text-anchor="middle" font-size="10" fill="#0f172a">Nawigacja / Deeplinki</text>
+          <text x="751" y="163" text-anchor="middle" font-size="10" fill="#0f172a">WebView / Analityka / Sesja</text>
+        </svg>
+        <div class="diagram-caption">Rys. 1. Architektura E2E i granica odpowiedzialności między Backendem (BFF) a Mobile (Android).</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card card-backend">
+          <h4>Backend (BFF) <span class="badge">Serwer</span></h4>
+          <ul>
+            <li>Udostępnienie endpointów: <code>GET /v1/sdui/placements?ids=home_banner,...</code> (wiele slotów w jednym requeście) oraz <code>GET /v1/sdui/screens/{screenId}</code> (pełne ekrany).</li>
+            <li>Składanie struktury ekranu z CMS / konfiguracji / usług domenowych.</li>
+            <li>Personalizacja, A/B testy i filtrowanie komponentów na podstawie <code>X-SDUI-Version</code>.</li>
+            <li>Lokalizacja tekstów (<code>Accept-Language</code>), formatowanie walut/dat oraz stabilne <code>id</code> sekcji.</li>
+            <li>Walidacja odpowiedzi przeciwko JSON Schema + nagłówki <code>ETag</code> i <code>Cache-Control</code>.</li>
+            <li>Zdalny kill switch / flaga wyłączająca SDUI dla danego ekranu.</li>
+          </ul>
+        </div>
+        <div class="card card-mobile">
+          <h4>Mobile (Android / Compose) <span class="badge badge-ok">Klient</span></h4>
+          <ul>
+            <li>Wysyłanie nagłówków kontekstowych (<code>X-Platform</code>, <code>X-App-Version</code>, <code>X-SDUI-Version</code>, <code>Accept-Language</code>).</li>
+            <li>Bezpieczne parsowanie z izolacją błędów na poziomie pojedynczej sekcji + monitoring błędów.</li>
+            <li>Mapowanie DTO → modele UI (walidacja semantyczna, limity, ukrywanie martwych CTA).</li>
+            <li>Renderowanie komponentów DS (wyczerpujący <code>when</code>), <code>RichText</code> i <code>native_slot</code>.</li>
+            <li>Wykonanie akcji przez istniejącą nawigację, WebView i analitykę aplikacji.</li>
+            <li>Obsługa stanów: loading (skeleton), error, empty, fallback, pull-to-refresh oraz cache (od Fazy 2).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="sec-3" class="page-break">
+      <h2><span class="sec-num">03</span> Kontrakt danych (Schema, Tokeny i Limity)</h2>
+
+      <h3>Płaska lista sekcji (Rekomendowana)</h3>
+      <p>
+        Zaczynamy od <strong>płaskiej listy sekcji</strong> (<code>sections: List&lt;Component&gt;</code>) zamiast drzewa zagnieżdżonych kontenerów (<code>Row/Column/Box</code>). Daje to prosty, szybki <code>LazyColumn</code>, natywną wirtualizację i gwarancję spójności z Design Systemem.
+      </p>
+
+      <h3>Anatomia odpowiedzi ekranu i slotów (Placements)</h3>
+      <ul>
+        <li><strong>Dla Embedded Slot (Placement):</strong> endpoint <code>GET /v1/sdui/placements?ids=home_top_banner,home_bottom_promo</code> zwraca mapę <code>placements: Map&lt;String, List&lt;Component&gt;&gt;</code> — pozwala pobrać wszystkie sloty na jednym ekranie w <strong>jednym zapytaniu HTTP</strong>. Pusta lista <code>[]</code> oznacza ukrycie slotu.</li>
+        <li><strong>Metadane ekranu:</strong> <code>schemaVersion</code> (wersja struktury koperty), <code>screenId</code>, <code>analytics</code> (aktywne eksperymenty, identyfikator ekranu).</li>
+        <li><strong>Główna zawartość:</strong> <code>sections</code> — lista komponentów; opcjonalnie w późniejszych fazach <code>bottomBar</code> (sticky CTA) i <code>pagination</code> (<code>nextCursor</code>).</li>
+        <li><strong>Uwaga o <code>topBar</code>:</strong> jeśli ekran SDUI mieszka wewnątrz zakładki (AppShell / BottomNav), właścicielem paska górnego powinna pozostać aplikacja — w przeciwnym razie dojdzie do konfliktu.</li>
+        <li><strong>Anatomia sekcji:</strong> <code>id</code> (stabilne i unikalne w ramach ekranu), <code>type</code> (dyskryminator), <code>analytics</code> (opcjonalne), <code>data</code> (payload komponentu), <code>action</code> (opcjonalna główna akcja).</li>
+      </ul>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Jak działa polimorfizm pola <code>data</code>?</div>
+        Wspólna koperta każdego komponentu jest zawsze taka sama (<code>id</code>, <code>type</code>, opcjonalnie <code>analytics</code> i <code>action</code>), natomiast <strong>zawartość obiektu <code>data</code> zależy wyłącznie od wartości <code>type</code></strong>.
+        Dla <code>"type": "hero_banner"</code> parser spodziewa się pól banera, a dla <code>"type": "info_card"</code> lub <code>"type": "shortcut_row"</code> — zupełnie innego zestawu pól.
+      </div>
+
+      <h3>Anatomia przykładowego komponentu: <code>hero_banner</code></h3>
+      <p>
+        Poniżej rozpiska pól w <code>data</code> dla typu <code>hero_banner</code> (widać, co jest wymagane, a co opcjonalne):
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 18%;">Pole w <code>data</code></th>
+            <th style="width: 16%;">Wymagane?</th>
+            <th style="width: 24%;">Typ</th>
+            <th style="width: 42%;">Znaczenie</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>title</code></td>
+            <td><span class="badge badge-ok">Tak</span></td>
+            <td><code>String</code></td>
+            <td>Główny nagłówek banera (renderowany czcionką z DS).</td>
+          </tr>
+          <tr>
+            <td><code>description</code></td>
+            <td><span class="badge">Opcjonalne</span></td>
+            <td><code>RichText</code></td>
+            <td>Rozwinięcie opisu z obsługą bolda, linków i podpunktów (§04).</td>
+          </tr>
+          <tr>
+            <td><code>image</code></td>
+            <td><span class="badge">Opcjonalne</span></td>
+            <td><code>ImageDto</code></td>
+            <td>Grafika banera (<code>url</code>, opcjonalny <code>darkUrl</code>, token <code>ratio</code>, <code>decorative</code>, <code>contentDescription</code>).</td>
+          </tr>
+          <tr>
+            <td><code>style</code></td>
+            <td><span class="badge">Opcjonalne</span></td>
+            <td><code>Enum</code> (default: <code>surface</code>)</td>
+            <td>Semantyczny wariant kolorystyczny z DS (<code>primary</code> / <code>surface</code> / <code>accent</code> / <code>warning</code>).</td>
+          </tr>
+          <tr>
+            <td><code>ctaLabel</code></td>
+            <td><span class="badge">Opcjonalne</span></td>
+            <td><code>String</code></td>
+            <td>Etykieta przycisku. Jeśli brak <code>action</code> (lub akcja jest nieznana), mapper <strong>ukrywa przycisk CTA</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Przykładowe payloady JSON (kliknij, aby rozwinąć)</h3>
+      <p>
+        Dla przejrzystości przykłady JSON są zwinięte — możesz je rozwijać pojedynczo lub przyciskiem <strong>„Rozwiń wszystkie JSON-y”</strong> w górnym pasku (przy druku do PDF rozwijają się automatycznie).
+      </p>
+
+      <details class="json-fold">
+        <summary>
+          <span class="summary-left"><span>Wariant A: Embedded Slot / Placements (Etap 1 — MVP)</span></span>
+          <span class="badge badge-ok">GET /v1/sdui/placements</span>
+        </summary>
+<pre><code>{
+  "schemaVersion": 1,
+  "analytics": {
+    "experiments": ["exp_home_banner:variant_b"]
+  },
+  "placements": {
+    "home_top_banner": [
+      {
+        "id": "sec_hero_spring_2026",
+        "type": "hero_banner",
+        "analytics": { "impressionId": "banner_spring_2026", "position": 0 },
+        "data": {
+          "title": "Nowa oferta sezonowa",
+          "description": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "spans": [
+                  { "text": "Zyskaj " },
+                  { "text": "10% rabatu", "bold": true },
+                  { "text": " na pierwsze zamówienie. Szczegóły w " },
+                  {
+                    "text": "regulaminie",
+                    "bold": true,
+                    "action": { "type": "open_webview", "url": "https://example.com/regulamin" }
+                  },
+                  { "text": "." }
+                ]
+              }
+            ]
+          },
+          "image": {
+            "url": "https://cdn.example.com/banners/spring.3f9a1c.webp",
+            "darkUrl": "https://cdn.example.com/banners/spring_dark.9b2e4d.webp",
+            "ratio": "wide_16_9",
+            "decorative": false,
+            "contentDescription": "Grafika promocyjna oferty sezonowej"
+          },
+          "style": "accent",
+          "ctaLabel": "Zobacz ofertę"
+        },
+        "action": {
+          "type": "navigate",
+          "deeplink": "https://app.example.com/offers/spring-2026"
+        }
+      }
+    ],
+    "home_bottom_info": []
+  }
+}</code></pre>
+      </details>
+
+      <details class="json-fold">
+        <summary>
+          <span class="summary-left"><span>Przykłady innych typów komponentów: <code>info_card</code> i <code>shortcut_row</code> (inne pola w <code>data</code>)</span></span>
+          <span class="badge badge-purple">Polimorfizm data</span>
+        </summary>
+<pre><code>// 1. Komponent "info_card" — np. komunikat / alert z ikoną DS i RichText (brak obrazka i ctaLabel)
+{
+  "id": "sec_maintenance_notice",
+  "type": "info_card",
+  "data": {
+    "severity": "warning",          // enum DS: info | warning | success
+    "icon": "alert_triangle",       // nazwa ikony z DS
+    "title": "Przerwa techniczna",
+    "body": {
+      "blocks": [
+        {
+          "type": "paragraph",
+          "spans": [
+            { "text": "W niedzielę w godz. " },
+            { "text": "02:00–04:00", "bold": true },
+            { "text": " płatności będą niedostępne." }
+          ]
+        }
+      ]
+    },
+    "dismissible": true
+  }
+}
+
+// 2. Komponent "shortcut_row" — poziomy pasek szybkich skrótów (lista kafelków zamiast title/image)
+{
+  "id": "sec_quick_actions",
+  "type": "shortcut_row",
+  "data": {
+    "items": [
+      {
+        "id": "qa_scan",
+        "label": "Skanuj",
+        "icon": "qr_code",
+        "badgeText": "Nowość",
+        "action": { "type": "navigate", "deeplink": "https://app.example.com/scanner" }
+      },
+      {
+        "id": "qa_support",
+        "label": "Pomoc",
+        "icon": "headset",
+        "action": { "type": "navigate", "deeplink": "https://app.example.com/help" }
+      }
+    ]
+  }
+}</code></pre>
+      </details>
+
+      <details class="json-fold">
+        <summary>
+          <span class="summary-left"><span>Wariant B: Pełny ekran SDUI z <code>native_slot</code> (Etap 2+)</span></span>
+          <span class="badge">GET /v1/sdui/screens/{id}</span>
+        </summary>
+<pre><code>{
+  "schemaVersion": 1,
+  "screenId": "home_promo",
+  "analytics": {
+    "experiments": ["exp_home_banner:variant_b"]
+  },
+  "sections": [
+    {
+      "id": "sec_hero_spring_2026",
+      "type": "hero_banner",
+      "analytics": { "impressionId": "banner_spring_2026", "position": 0 },
+      "data": {
+        "title": "Nowa oferta sezonowa",
+        "image": {
+          "url": "https://cdn.example.com/banners/spring.3f9a1c.webp",
+          "ratio": "wide_16_9",
+          "decorative": false,
+          "contentDescription": "Grafika promocyjna oferty sezonowej"
+        },
+        "style": "accent",
+        "ctaLabel": "Zobacz ofertę"
+      },
+      "action": {
+        "type": "navigate",
+        "deeplink": "https://app.example.com/offers/spring-2026"
+      }
+    },
+    {
+      "id": "sec_native_wallet",
+      "type": "native_slot",
+      "data": {
+        "slotKey": "user_wallet_summary",
+        "params": { "compact": "true" }
+      }
+    }
+  ]
+}</code></pre>
+      </details>
+
+      <h3>Tokeny Design Systemu i strategia obrazków</h3>
+      <ul>
+        <li><strong>Semantyczne tokeny:</strong> <code>style: "primary" | "surface" | "accent" | "warning"</code>, <code>spacing: "none" | "sm" | "md" | "lg"</code>, nazwy ikon z DS — nigdy surowe HEX-y ani <code>dp</code>.</li>
+        <li><strong>Strategia obrazków zależy od roli obrazka</strong> (usuwamy surowy float <code>aspectRatio</code> — to „CSS w JSON-ie”):</li>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 20%;">Rola obrazka</th>
+            <th style="width: 26%;">Przykłady</th>
+            <th style="width: 30%;">Co idzie w kontrakcie</th>
+            <th style="width: 24%;"><code>ContentScale</code> (decyzja DS)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Layoutowy</strong></td>
+            <td>Hero banner, kafel karuzeli, karta, miniatura</td>
+            <td><strong>Nic</strong> (gdy komponent ma 1 stałą proporcję) albo <strong>token DS</strong> (<code>wide_16_9</code>, <code>banner_3_1</code>, <code>square_1_1</code>) z defaultem.</td>
+            <td><code>Crop</code> (+ <code>focalPoint</code> opcjonalnie w Etapie 2+)</td>
+          </tr>
+          <tr>
+            <td><strong>Treściowy</strong></td>
+            <td>Ilustracja w FAQ, schemat, artykuł</td>
+            <td>Naturalne <code>width</code> + <code>height</code> <strong>z pipeline'u CMS</strong> (nie wpisywane ręcznie) + twardy <code>coerceIn</code> po stronie klienta.</td>
+            <td><code>Fit</code> (lub <code>Crop</code> po przycięciu)</td>
+          </tr>
+          <tr>
+            <td><strong>Logo / badge</strong></td>
+            <td>Logo partnera, znak marki</td>
+            <td><strong>Nic</strong> — stały box z Design Systemu.</td>
+            <td><code>Fit</code> / <code>Inside</code> (nigdy <code>FillBounds</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>CDN, rozdzielczość i cache obrazków:</strong> wersjonowane URL-e (hash w nazwie + <code>Cache-Control: immutable</code>), limit oryginału po stronie CDN/CMS (np. ≤ 2 MB), opcjonalnie dynamiczny resize z <strong>kubełkowaniem szerokości</strong> (360 / 480 / 720 / 1080 / 1440 px) dla wysokiego cache hit ratio. <code>darkUrl</code> wybierane wg <strong>motywu aplikacji</strong> (nie <code>isSystemInDarkTheme()</code>).</li>
+        <li><strong>Placeholder i błędy ładowania:</strong> w MVP placeholder to kolor powierzchni DS (bez HEX-ów z serwera; ew. BlurHash/ThumbHash w Etapie 3). Komponent DS określa flagę <code>imageRequired</code>: gdy baner to sam obrazek bez tekstu → błąd ładowania powoduje <strong>graceful collapse</strong>; gdy baner ma tekst/CTA → zostaje placeholder, a treść działa. URL spoza allowlisty hostów odrzucany już w mapperze + monitoring błędów obrazków z próbkowaniem.</li>
+        <li><strong>a11y obrazków:</strong> jawne pole <code>decorative: true | false</code>; dla klikalnego banera z tekstem łączymy semantykę (<code>mergeDescendants = true</code>).</li>
+      </ul>
+
+      <h3>Limity wejścia (Ochrona klienta przed błędną konfiguracją)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Parametr</th>
+            <th>Sugerowany limit</th>
+            <th>Zachowanie po przekroczeniu</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Rozmiar odpowiedzi HTTP</td>
+            <td>max 512 KB (egzekwowane <strong>na strumieniu</strong> OkHttp przed wczytaniem do pamięci)</td>
+            <td>Odrzucenie odpowiedzi + fallback / collapse + alert monitoringu.</td>
+          </tr>
+          <tr>
+            <td>Liczba sekcji na ekranie</td>
+            <td>max 50 sekcji (na stronę)</td>
+            <td>Obcięcie nadmiarowych sekcji + log ostrzeżenia.</td>
+          </tr>
+          <tr>
+            <td>Długość tekstu / liczba spanów w <code>RichText</code></td>
+            <td>max 5 000 znaków / max 100 spanów</td>
+            <td>Odrzucenie uszkodzonego bloku lub bezpieczne przycięcie.</td>
+          </tr>
+          <tr>
+            <td>Liczba elementów w karuzeli / wierszu</td>
+            <td>max 30 elementów</td>
+            <td>Obcięcie nadmiarowych elementów + log.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sec-4" class="page-break">
+      <h2><span class="sec-num">04</span> Wspólny mechanizm Rich Text (Strukturalny JSON)</h2>
+
+      <div class="callout callout-ok">
+        <div class="callout-title">Osobny, reużywalny moduł: <code>core:richtext</code></div>
+        Mechanizm stylowania tekstu projektujemy jako <strong>niezależny moduł</strong>, niepowiązany wyłącznie z SDUI. Dzięki temu może być używany w całej aplikacji: w ekranach SDUI, regulaminach, opisach ofert, komunikatach z backendu, zgodach i FAQ.
+      </div>
+
+      <h3>Wybrane podejście: Strukturalny JSON (Opcja B)</h3>
+      <p>
+        Zamiast parsować Markdown lub HTML, backend wysyła typowaną listę bloków (<code>blocks</code>) i fragmentów tekstu (<code>spans</code>). Zyskujemy:
+      </p>
+      <ul>
+        <li><strong>Zero parsowania stringów i regexów</strong> — brak błędów składniowych i problemów z uciekaniem znaków.</li>
+        <li><strong>Pełna walidacja w JSON Schema</strong> — backend nie wyśle niedomkniętego tagu ani zepsutego linku.</li>
+        <li><strong>Typowane akcje w linkach</strong> — kliknięcie linku w tekście może wywołać dowolną dozwoloną akcję (<code>navigate</code>, <code>open_webview</code>, <code>open_external</code>) z pełną walidacją bezpieczeństwa i analityką.</li>
+        <li><strong>Czysty layout podpunktów</strong> — podpunkty to osobny typ bloku, więc w Compose zawijana druga linia wyrównuje się idealnie do tekstu, a nie wpada pod kropkę.</li>
+      </ul>
+
+      <h3>Zakres MVP dla <code>RichText</code> (4 elementy)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">Element</th>
+            <th style="width: 36%;">Reprezentacja w JSON</th>
+            <th style="width: 42%;">Renderowanie w Compose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Akapit / nowa linia</strong></td>
+            <td>Wyłącznie kolejne bloki <code>"type": "paragraph"</code> (jedna konwencja — bez mieszania z <code>\n</code> w tekście)</td>
+            <td>Osobny <code>Text</code> z kontrolowanym odstępem między akapitami z DS.</td>
+          </tr>
+          <tr>
+            <td><strong>Pogrubienie (Bold)</strong></td>
+            <td><code>"bold": true</code> na pojedynczym <code>span</code></td>
+            <td><code>SpanStyle(fontWeight = FontWeight.Bold)</code> w <code>AnnotatedString</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Link w tekście</strong></td>
+            <td><code>"action": { ... }</code> na pojedynczym <code>span</code></td>
+            <td><code>LinkAnnotation.Clickable</code> + styl linku z DS (kolor + podkreślenie). Pełne wsparcie TalkBack.</td>
+          </tr>
+          <tr>
+            <td><strong>Podpunkt (Lista)</strong></td>
+            <td>Blok <code>"type": "bullet_list"</code> z listą <code>items</code> (każdy item ma swoje <code>spans</code>)</td>
+            <td>Natywny wiersz: kropka/ikona DS + <code>Text</code> w <code>Row</code> z poprawnym wcięciem wiszącym.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Pełny przykład JSON dla <code>RichText</code> i efekt na ekranie</h3>
+      <details class="json-fold">
+        <summary>
+          <span class="summary-left"><span>Rozwiń JSON — <code>RichText</code> (akapit + lista punktowana + bold + link)</span></span>
+          <span class="badge">JSON</span>
+        </summary>
+<pre><code>{
+  "blocks": [
+    {
+      "type": "paragraph",
+      "spans": [
+        { "text": "Aby skorzystać z promocji, spełnij poniższe warunki:" }
+      ]
+    },
+    {
+      "type": "bullet_list",
+      "items": [
+        {
+          "spans": [
+            { "text": "Złóż zamówienie za min. " },
+            { "text": "100 zł", "bold": true },
+            { "text": " w aplikacji." }
+          ]
+        },
+        {
+          "spans": [
+            { "text": "Zaakceptuj " },
+            {
+              "text": "regulamin promocji",
+              "bold": true,
+              "action": {
+                "type": "open_webview",
+                "url": "https://example.com/regulamin"
+              }
+            },
+            { "text": " przed końcem miesiąca." }
+          ]
+        }
+      ]
+    }
+  ]
+}</code></pre>
+      </details>
+
+      <div class="ui-preview" aria-label="Podgląd wyrenderowanego RichText">
+        <div class="ui-preview-label">Podgląd wyrenderowanego UI (Compose <code>RichTextView</code>)</div>
+        <p class="rt-paragraph">Aby skorzystać z promocji, spełnij poniższe warunki:</p>
+        <ul class="rt-bullets">
+          <li>
+            <span class="rt-dot" aria-hidden="true"></span>
+            <span>Złóż zamówienie za min. <strong>100 zł</strong> w aplikacji.</span>
+          </li>
+          <li>
+            <span class="rt-dot" aria-hidden="true"></span>
+            <span>Zaakceptuj <span class="rt-link">regulamin promocji</span> przed końcem miesiąca.</span>
+          </li>
+        </ul>
+      </div>
+
+      <h3>Zasady odporności w <code>core:richtext</code></h3>
+      <ul>
+        <li><strong>Nieznany typ bloku</strong> (np. przyszły <code>numbered_list</code> lub <code>callout</code>) → bezpieczne pominięcie (<code>UnknownBlock</code>) + log non-fatal.</li>
+        <li><strong>Nieznana akcja w linku</strong> → tekst renderuje się jako <strong>zwykły tekst</strong> (bez podkreślenia i bez klikalności — nie zostawiamy martwego linku).</li>
+        <li><strong>Brak zależności od SDUI (i brak drugiego katalogu akcji):</strong> <code>core:richtext</code> jest generyczne po typie akcji linku — <code>RichTextUi&lt;L&gt;</code> i <code>RichTextView(content: RichTextUi&lt;L&gt;, onLinkClick: (L) -&gt; Unit)</code> (albo współdzieli z SDUI mały moduł <code>core:actions</code>). Dzięki temu unikamy rozjazdu dwóch równoległych katalogów akcji.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-5" class="page-break">
+      <h2><span class="sec-num">05</span> System Akcji i integracja z nawigacją</h2>
+      <p>
+        Wszystkie interakcje w SDUI i w linkach <code>RichText</code> przechodzą przez centralny <code>ActionDispatcher</code>, który deleguje wykonanie do istniejącej infrastruktury aplikacji (nawigacja/deeplinki, WebView, analityka).
+      </p>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Zasada nawigacji: serwer podaje cel, nie sposób prezentacji</div>
+        Kontrakt akcji <code>navigate</code> zawiera wyłącznie docelowy <code>deeplink</code> (URI) — <strong>bez pola <code>presentation</code> (push/modal)</strong>. O tym, jak i w której zakładce otworzyć ekran, decyduje wyłącznie nawigacja aplikacji.
+      </div>
+
+      <h3>Katalog akcji</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 20%;">Typ akcji</th>
+            <th style="width: 12%;">Etap</th>
+            <th style="width: 32%;">Pola</th>
+            <th style="width: 36%;">Zachowanie klienta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>navigate</code></td>
+            <td><span class="badge badge-ok">MVP</span></td>
+            <td><code>deeplink</code> (URI zgodny z originami apki)</td>
+            <td>Wywołanie routera deeplinków apki. Obsługa wyników: <code>Handled</code>, <code>Blocked</code> (<strong>zakaz fallbacku do przeglądarki</strong>), <code>Unsupported</code> (no-op + log), <code>RequiresAuth</code> (login + powrót).</td>
+          </tr>
+          <tr>
+            <td><code>open_webview</code></td>
+            <td><span class="badge badge-ok">MVP</span></td>
+            <td><code>url</code>, opcjonalnie <code>title</code></td>
+            <td>Przekazanie do istniejącego modułu WebView aplikacji i jego <strong>jednej wspólnej allowlisty hostów</strong>. <em>Bez flagi <code>authenticated</code> w MVP</em> (wymaga osobnego projektu bezpieczeństwa tokenów).</td>
+          </tr>
+          <tr>
+            <td><code>open_external</code></td>
+            <td><span class="badge badge-ok">MVP</span></td>
+            <td><code>url</code> (zamknięta lista schematów: <code>https://</code>, <code>tel:</code>, <code>mailto:</code>)</td>
+            <td>Otwarcie w systemowej przeglądarce (Custom Tabs) lub aplikacji telefonu/poczty.</td>
+          </tr>
+          <tr>
+            <td><code>track_event</code></td>
+            <td><span class="badge badge-ok">MVP</span></td>
+            <td><code>name</code>, <code>params</code></td>
+            <td>Wysłanie zdarzenia analitycznego (po walidacji prefiksu/allowlisty i klasyfikacji danych).</td>
+          </tr>
+          <tr>
+            <td><code>composite</code></td>
+            <td><span class="badge badge-ok">MVP</span></td>
+            <td><code>actions: List&lt;Action&gt;</code></td>
+            <td>Sekwencyjne wykonanie listy akcji, np. <code>track_event</code> + <code>navigate</code>.</td>
+          </tr>
+          <tr>
+            <td><code>dismiss_section</code></td>
+            <td><span class="badge">Etap 2</span></td>
+            <td><code>sectionId</code>, <code>persist</code></td>
+            <td>Natychmiastowe ukrycie sekcji w stanie UI (+ opcjonalne zapamiętanie lokalnie/na backendzie).</td>
+          </tr>
+          <tr>
+            <td><code>refresh_screen</code></td>
+            <td><span class="badge">Etap 2</span></td>
+            <td><code>screenId</code></td>
+            <td>Wymuszenie ponownego pobrania ekranu z pominięciem cache.</td>
+          </tr>
+          <tr>
+            <td><code>api_call</code></td>
+            <td><span class="badge badge-warn">Etap 3+</span></td>
+            <td>Zamknięte akcje domenowe (nie dowolny URL)</td>
+            <td>Wyjęte z MVP — wymaga idempotencji, blokady double-tap i stanu loading per komponent.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="sec-6">
+      <h2><span class="sec-num">06</span> Wersjonowanie, odporność i Kill Switch</h2>
+
+      <h3>1. Zasady odporności po stronie Mobile</h3>
+      <ul>
+        <li><strong>Izolacja błędów na poziomie sekcji i placementów:</strong> uszkodzony JSON jednej sekcji odrzuca <strong>tylko tę sekcję</strong>, a w odpowiedzi <code>placements: Map&lt;String, List&lt;Component&gt;&gt;</code> błąd jednego placementu nie wyłącza pozostałych (parsowanie per klucz i per element w <code>runCatching</code>).</li>
+        <li><strong>Izolacja w kolekcjach zagnieżdżonych:</strong> analogiczna zasada dla list elementów wewnątrz sekcji (np. 1 zły kafelek w karuzeli nie wycina całej karuzeli).</li>
+        <li><strong>Unknown Component → Graceful Skip:</strong> nieznany <code>type</code> trafia do <code>UnknownComponent</code>, nie renderuje nic i loguje zdarzenie non-fatal (z deduplikacją per sesja, żeby nie zalać Crashlytics).</li>
+        <li><strong>Unknown Action → Ukryj martwy element:</strong> mapper DTO → UI przy nieznanej akcji ukrywa przycisk CTA (lub zdejmuje klikalność z linku), zamiast zostawiać martwy przycisk.</li>
+        <li><strong>Unknown Enum → Default:</strong> każdy enum w kontrakcie ma jawną wartość domyślną (wymagane przez <code>coerceInputValues = true</code>).</li>
+      </ul>
+
+      <h3>2. Wersjonowanie: Nagłówki vs <code>schemaVersion</code></h3>
+<pre><code>X-Platform: android           # identyfikacja platformy
+X-App-Version: 3.12.0         # wersja aplikacji
+X-SDUI-Version: 1             # wersja zestawu komponentów (MVP startuje od 1)
+Accept-Language: pl-PL        # język ustawiony w aplikacji (per-app language, nie systemu)</code></pre>
+      <ul>
+        <li><code>X-SDUI-Version</code> (nagłówek requestu) — mówi BFF, jakie typy komponentów i akcji obsługuje aplikacja. Podbijany przez Mobile przy dodaniu nowych komponentów/pól.</li>
+        <li><code>schemaVersion</code> (pole w odpowiedzi) — wersja samej koperty odpowiedzi. Jeśli klient dostanie wyższe <code>schemaVersion</code>, niż obsługuje → traktuje odpowiedź jako niekompatybilną i uruchamia fallback.</li>
+        <li><strong>Zmiany tylko addytywne:</strong> dodanie opcjonalnego pola jest bezpieczne; zmiana łamiąca wymaga nowego <code>type</code> (np. <code>hero_banner_v2</code>).</li>
+      </ul>
+
+      <h3>3. Kill Switch i Fallback (już w MVP!)</h3>
+      <div class="callout callout-danger">
+        <div class="callout-title">Bezpiecznik produkcyjny musi być po stronie klienta</div>
+        Zdalny <strong>kill switch</strong> musi działać po stronie klienta (np. Remote Config pobrany i zcache'owany wcześniej) — gdy padnie sam BFF, BFF nie wyłączy sam siebie (zwrócenie <code>[]</code> przez BFF to tylko „wyłączenie treści”).
+        Dla <code>Embedded Slot</code> wyłączenie kill switchem daje natychmiastowy collapse (<code>0 dp</code>); dla pełnego ekranu — fallback na natywny widok lub lokalny JSON w <code>assets</code>.
+      </div>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section id="sec-7" class="page-break">
+      <h2><span class="sec-num">07</span> Stan lokalny, dane dynamiczne i sloty hybrydowe</h2>
+      <p>
+        SDUI zarządza strukturą ekranu, ale reaktywne elementy z lokalnym stanem (koszyk, saldo, ulubione, status sesji) powinny pozostać natywne.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Wzorzec 1: <code>native_slot</code> (Hybryda)</h4>
+          <p>
+            Backend wysyła <code>type: "native_slot"</code> z <code>slotKey</code> i opcjonalną mapą <code>params: Map&lt;String, String&gt;</code>.
+            Aplikacja wstawia natywny komponent podpięty pod własny <code>ViewModel</code> / <code>Flow</code>.
+          </p>
+          <ul>
+            <li>Gdy <code>slotKey</code> jest nieznany w starszej wersji apki → skip + log (jak <code>UnknownComponent</code>).</li>
+            <li>Jeśli ten sam slot może wystąpić dwukrotnie, <code>ViewModel</code> musi być kluczowany po <code>slot.id</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Wzorzec 2: Stan lokalny UI</h4>
+          <p>
+            Mikro-stany wizualne (rozwinięty akordeon, aktywny tab, pozycja scrolla karuzeli) żyją wyłącznie lokalnie w Compose (<code>rememberSaveable</code>), kluczowane po stabilnym <code>component.id</code>.
+          </p>
+          <p>Nie synchronizujemy ich z serwerem przy każdej interakcji.</p>
+        </div>
+      </div>
+
+      <h3>Paginacja (Etap 2 / 3)</h3>
+      <ul>
+        <li>Dla długich list odpowiedź zawiera <code>pagination.nextCursor</code>. Kolejna strona (<code>?cursor=...</code>) zwraca wyłącznie listę <code>sections</code> i kolejny cursor (bez nadpisywania metadanych ekranu).</li>
+        <li>Klient deduplikuje sekcje po <code>id</code>, a pull-to-refresh resetuje cursor.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section id="sec-8">
+      <h2><span class="sec-num">08</span> Wydajność, Cache, Sesja i Offline</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Cache i sesja użytkownika</h4>
+          <ul>
+            <li><strong>Etap 1 (lekki in-memory cache):</strong> prosty cache w pamięci na czas życia procesu (czyszczony przy wylogowaniu) eliminuje skakanie banera przy każdym powrocie na ekran bez kosztów dyskowego cache.</li>
+            <li><strong>Etap 2 (dyskowy SWR) — klucz cache:</strong> <code>id + userId + locale (język aplikacji) + sduiVersion + params</code>. Brak <code>userId</code> grozi wyciekiem danych poprzedniego konta; brak <code>locale</code> powoduje mignięcie starego języka.</li>
+            <li><strong>Wylogowanie i 401:</strong> repozytorium SDUI obserwuje stan sesji i czyści cache (oraz rozważa czyszczenie spersonalizowanych grafik) przy wylogowaniu. <strong>Błąd <code>401</code> na endpointcie <code>placements</code> = cichy collapse</strong>, nigdy globalny logout / redirect na login!</li>
+            <li><strong>Krótki timeout dla slotów:</strong> 2–3 s (po przekroczeniu cichy collapse, bez retry w pętli) — slot nie może blokować ani obciążać natywnego ekranu.</li>
+            <li><strong>HTTP Caching (Etap 2):</strong> <code>ETag</code> i <code>Cache-Control: max-age</code> wyłącznie w nagłówkach HTTP (nigdy w body JSON). Zapis dyskowy: plik w <code>filesDir</code> lub OkHttp cache (Room jest zbędny).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Wydajność UI (Compose)</h4>
+          <ul>
+            <li>Deserializacja i mapowanie DTO → UI wyłącznie na <code>Dispatchers.Default</code>.</li>
+            <li>W <code>LazyColumn</code> zawsze ustawione <code>key = { it.id }</code> i <code>contentType = { it.type }</code>.</li>
+            <li>Niemutowalne modele UI (brak <code>MutableList</code>) i stabilne lambdy akcji (przy Kotlinie 2.x strong skipping działa domyślnie).</li>
+            <li>Natywny Skeleton/Shimmer per <code>screenId</code> dla szybkiego perceived performance.</li>
+            <li>Kompresja odpowiedzi (GZIP / Brotli) po stronie BFF.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section id="sec-9">
+      <h2><span class="sec-num">09</span> Analityka, Zgody, Bezpieczeństwo i a11y</h2>
+
+      <ul>
+        <li><strong>Analityka i zgody (RODO/Consent):</strong> wszystkie parametry z serwera w <code>analytics</code> domyślnie traktujemy jako wymagające zgody analitycznej (nigdy domyślnie anonimowe), chyba że kontrakt jawnie określa klasyfikację. Nazwy eventów z <code>track_event</code> ograniczamy prefiksem (np. <code>sdui_*</code>) lub allowlistą, aby CMS nie nadpisał zdarzeń natywnych.</li>
+        <li><strong><code>screenName</code> a tracker ekranów:</strong> należy wcześnie uzgodnić, czy ekran SDUI loguje statyczną nazwę (np. <code>sdui_screen</code> + parametr <code>screen_id</code>), czy dynamiczną nazwę zwracaną przez backend.</li>
+        <li><strong>Impressions (widoczność):</strong> wspólny modyfikator widoczności (np. &ge; 50% widoczne przez &ge; 500 ms, raz na sesję ekranu) kluczowany po <code>analytics.impressionId</code> / <code>component.id</code>.</li>
+        <li><strong>Bezpieczeństwo:</strong> walidacja URL/deeplinków w jednym miejscu (wspólna allowlista aplikacji), brak sekretów w logach, czyszczenie cache przy wylogowaniu.</li>
+        <li><strong>Accessibility i duże ekrany:</strong> semantyka nagłówków (<code>Modifier.semantics { heading() }</code>), jawne <code>decorative: true</code> na obrazkach dekoracyjnych, czytelna kolejność fokusu w karuzelach. Na tabletach/foldach: w <strong>Etapie 1</strong> ograniczenie max szerokości kontentu (<code>WindowSizeClass</code>); w <strong>Etapie 3</strong> opcjonalnie proporcje obrazków per size class + <code>focalPoint</code>.</li>
+        <li><strong>Obserwowalność (już w MVP):</strong> metryki odsetka błędów parsowania, nieznanych typów per <code>appVersion</code>, czasu do pierwszej treści (TTFC) i cache hit ratio.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section id="sec-10" class="page-break">
+      <h2><span class="sec-num">10</span> Architektura modułowa Android (Compose)</h2>
+      <p>
+        Poniższy podział modułów jest niezależny od konkretnej aplikacji — bazuje na czystych granicach <code>api</code> / <code>impl</code>, MVI i izolacji warstwy danych.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 26%;">Moduł</th>
+            <th style="width: 74%;">Odpowiedzialność</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>core:richtext</code></td>
+            <td><strong>Osobny, reużywalny moduł</strong> dla całej aplikacji: modele <code>RichText</code> (<code>Paragraph</code>, <code>BulletList</code>, <code>Span</code>), bezpieczny mapper i komponent Compose <code>RichTextView</code> (<code>AnnotatedString</code> + <code>LinkAnnotation</code>).</td>
+          </tr>
+          <tr>
+            <td><code>core:sdui-contract</code></td>
+            <td>Czysty moduł Kotlin/JVM (bez Androida): DTO odpowiedzi, komponentów i akcji, osobna konfiguracja <code>Json</code> dla SDUI oraz bezpieczny parser z izolacją błędów per sekcja.</td>
+          </tr>
+          <tr>
+            <td><code>core:sdui-components</code></td>
+            <td>Modele UI, mapper DTO → UI (walidacja semantyczna, ukrywanie martwych CTA) oraz renderery komponentów Design Systemu w wyczerpującym <code>when</code>.</td>
+          </tr>
+          <tr>
+            <td><code>feature:sdui:api</code></td>
+            <td>Publiczne punkty wejścia: <code>SduiSlot(placementId)</code> (do osadzania np. banera na istniejącym ekranie), rozszerzenie <code>LazyListScope.sduiSlotItems(...)</code> (bez zagnieżdżonego <code>LazyColumn</code>), klucz nawigacji <code>SduiScreenRoute(screenId)</code> oraz interfejs <code>NativeSlotInstaller</code>.</td>
+          </tr>
+          <tr>
+            <td><code>feature:sdui:impl</code></td>
+            <td>Ekran hostujący w MVI (<code>ViewModel</code>, <code>UiState</code>, <code>UiEvent</code>), repozytorium (sieć + cache + kill switch), <code>ActionDispatcher</code> i rejestr <code>Set&lt;NativeSlotInstaller&gt;</code>.</td>
+          </tr>
+          <tr>
+            <td><code>feature:sdui:sandbox</code></td>
+            <td>Ekran developerski (debug only) do podglądu mockowych JSON-ów, symulacji błędów, nieznanych komponentów i wolnej sieci.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Kluczowe wzorce implementacyjne (ważne detale!)</h3>
+<pre><code>// 1. Osobna instancja Json dla SDUI (nie przez globalny konwerter Retrofita!)
+val sduiJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true        // wymaga wartości domyślnych na enumach!
+    explicitNulls = false
+    classDiscriminator = "type"
+}
+
+// 2. Izolacja błędów na poziomie sekcji (1 zła sekcja nie wywala całego ekranu)
+fun parseSections(rawSections: List&lt;JsonElement&gt;): ParseResult {
+    val parsed = mutableListOf&lt;SduiComponentDto&gt;()
+    val errors = mutableListOf&lt;SectionParseError&gt;()
+
+    rawSections.forEachIndexed { index, element -&gt;
+        runCatching { sduiJson.decodeFromJsonElement(ComponentSerializer, element) }
+            .onSuccess { parsed += it }
+            .onFailure { e -&gt;
+                if (e is CancellationException) throw e
+                errors += SectionParseError(index, e)
+            }
+    }
+    return ParseResult(parsed, errors)
+}
+
+// 3. Zamknięty zbiór komponentów DS -> wyczerpujący `when` (compile-time safety!)
+@Composable
+fun RenderSection(item: SduiSectionUi, slots: NativeSlotRegistry, onAction: (SduiAction) -&gt; Unit) {
+    when (item) {
+        is SduiSectionUi.HeroBanner -&gt; HeroBannerSection(item, onAction)
+        is SduiSectionUi.RichTextCard -&gt; RichTextCardSection(item, onAction)
+        is SduiSectionUi.NativeSlot -&gt; slots.Render(item.slotKey, item.id, item.params)
+    }
+}</code></pre>
+
+      <ul>
+        <li><strong>Dlaczego <code>when</code> zamiast <code>Map&lt;KClass, Renderer&gt;</code>?</strong> Komponenty DS są zamkniętym zbiorem znanym w czasie kompilacji — wyczerpujący <code>when</code> wymusza dodanie renderera dla każdego nowego typu bez rzutowań. Otwarty rejestr (<code>Set&lt;NativeSlotInstaller&gt;</code>) zostawiamy wyłącznie dla <code>native_slot</code> (z weryfikacją duplikatów <code>slotKey</code> przy starcie).</li>
+        <li><strong>DTO nigdy nie trafiają do UI:</strong> mapper DTO → UI w <code>data/</code> odsiewa puste/błędne dane (np. <code>aspectRatio &lt;= 0</code>) i ukrywa przyciski z nieznaną akcją.</li>
+        <li><strong>Zasady dla <code>SduiSlot</code> na istniejących ekranach:</strong>
+          <ul>
+            <li><strong>Ekran hostujący pobiera placementy z góry:</strong> host deklaruje wszystkie swoje placementy (np. <code>placementsState = rememberSduiPlacements("home_top", "home_bottom")</code> / w swoim ViewModelu) i wykonuje <strong>jeden request przy wejściu</strong> oraz udostępnia <code>placements.refresh()</code> spięte z pull-to-refresh hosta. Sam <code>SduiSlot</code> jest bezstanowym rendererem.</li>
+            <li><strong>Nigdy nie zagnieżdżaj <code>LazyColumn</code></strong> — jeśli ekran hostujący używa <code>LazyColumn</code>, slot renderuj przez <code>LazyListScope.sduiSlotItems(...)</code> albo zwykły <code>Column</code> (dla 1–2 elementów typu baner).</li>
+            <li><strong>Ochrona przed Layout Shift (skakaniem treści):</strong> in-memory cache (Etap 1) + dyskowy SWR (Etap 2) + płynne <code>AnimatedVisibility</code> (albo umieszczenie pilota poniżej pierwszego ekranu).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Przykład integracji w istniejącym module feature (np. <code>feature:home</code>)</h3>
+      <p>
+        Istniejący moduł <strong>nie zna szczegółów parsowania, sieci ani komponentów SDUI</strong>. Aby dodać miejsce na baner/sekcję SDUI na swoim ekranie, musi zrobić tylko 3 rzeczy:
+      </p>
+      <ol>
+        <li>Dodać zależność wyłącznie do <code>feature:sdui:api</code> w <code>build.gradle.kts</code>.</li>
+        <li>W swoim <code>ViewModel</code> wstrzyknąć <code>SduiPlacementsController</code>, zadeklarować ID swoich slotów i podpiąć <code>refresh()</code> pod pull-to-refresh.</li>
+        <li>W Compose wstawić placeholder <code>sduiSlotItems(...)</code> (w <code>LazyColumn</code>) lub <code>SduiSlot(...)</code> (w zwykłym <code>Column</code>). Gdy brak danych / błąd / kill switch — placeholder znika (<code>0 dp</code>).</li>
+      </ol>
+
+<pre><code>// 1. feature/home/impl/build.gradle.kts — jedyna nowa zależność
+dependencies {
+    implementation(projects.feature.sdui.api)
+}
+
+// 2. HomeViewModel.kt — deklaracja placementów z góry (1 wspólny request)
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val homeRepository: HomeRepository,
+    sduiPlacementsFactory: SduiPlacementsController.Factory,
+) : ViewModel() {
+
+    val sduiPlacements = sduiPlacementsFactory.create(
+        scope = viewModelScope,
+        placementIds = listOf("home_top_banner", "home_bottom_info"),
+    )
+
+    fun onPullToRefresh() {
+        refreshHomeData()
+        sduiPlacements.refresh() // odświeża sloty razem z ekranem hostującym
+    }
+}
+
+// 3. HomeScreen.kt — wstawienie placeholderów w istniejący UI
+@Composable
+fun HomeScreen(
+    uiState: HomeUiState,
+    sduiState: SduiPlacementsState,
+    onSduiAction: (SduiAction) -&gt; Unit,
+) {
+    // Wariant A: ekran z LazyColumn (bez zagnieżdżonego LazyColumn!)
+    LazyColumn {
+        sduiSlotItems(
+            state = sduiState,
+            placementId = "home_top_banner",
+            onAction = onSduiAction,
+        )
+
+        item(key = "native_header") { NativeHomeHeader(uiState) }
+        items(uiState.orders, key = { it.id }) { NativeOrderRow(it) }
+
+        sduiSlotItems(
+            state = sduiState,
+            placementId = "home_bottom_info",
+            onAction = onSduiAction,
+        )
+    }
+
+    // Wariant B: ekran ze zwykłym Column (np. pojedynczy baner na górze ekranu)
+    // Column {
+    //     SduiSlot(state = sduiState, placementId = "home_top_banner", onAction = onSduiAction)
+    //     NativeContent(uiState)
+    // }
+}</code></pre>
+    </section>
+
+    <!-- SECTION 11 -->
+    <section id="sec-11">
+      <h2><span class="sec-num">11</span> Testowanie, Tooling i Workflow zespołowy</h2>
+
+      <ul>
+        <li><strong>Złote fixture'y JSON (najtańszy test kontraktowy):</strong> wspólne pliki <code>.json</code> walidowane przez JSON Schema w CI backendu i dekodowane w testach jednostkowych Androida (w tym fixture'y negatywne: uszkodzona sekcja, nieznany typ, nieznany enum, martwa akcja).</li>
+        <li><strong>Testy jednostkowe <code>core:richtext</code>:</strong> pokrycie wszystkich kombinacji (akapit, bold, link, nieznana akcja w linku, lista punktowana, puste bloki, przekroczenie limitu).</li>
+        <li><strong>Screenshot testy komponentów:</strong> warianty Light/Dark, krótki/długi tekst, powiększona czcionka (fontScale 1.5x).</li>
+        <li><strong>Workflow dodawania nowego komponentu:</strong>
+          <ol>
+            <li>Design &amp; Produkt → określenie pól edytowalnych.</li>
+            <li>PR do kontraktu (JSON Schema + złoty fixture) zatwierdzany przez Backend i Mobile.</li>
+            <li>Implementacja na Androidzie (DTO, mapper, Compose UI, testy) + release aplikacji z podbitym <code>X-SDUI-Version</code>.</li>
+            <li>Włączenie komponentu na BFF za warunkiem <code>X-SDUI-Version &gt;= N</code> (z fallbackiem dla starszych wersji).</li>
+          </ol>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 12 -->
+    <section id="sec-12">
+      <h2><span class="sec-num">12</span> Najczęstsze pułapki (Anti-patterns)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>1. „CSS w JSON-ie”</h4>
+          <p>Przesyłanie pikseli, marginesów i HEX-ów niszczy spójność Design Systemu i psuje Dark Mode.</p>
+        </div>
+        <div class="card">
+          <h4>2. Brak stabilnych <code>id</code></h4>
+          <p>Losowe UUID przy każdym requestcie psują scroll, animacje, stan lokalny i deduplikację impressions.</p>
+        </div>
+        <div class="card">
+          <h4>3. Globalne parsowanie listy sekcji</h4>
+          <p>Jedna literówka w CMS-ie na jednej sekcji wywala cały ekran, jeśli nie ma izolacji per sekcja.</p>
+        </div>
+        <div class="card">
+          <h4>4. Martwe przyciski i linki</h4>
+          <p>Pozostawienie klikalnego CTA/linku przy nieznanej akcji frustruje użytkownika — mapper musi go ukryć.</p>
+        </div>
+        <div class="card">
+          <h4>5. Cache bez <code>userId</code> i <code>locale</code></h4>
+          <p>SWR bez klucza użytkownika i języka powoduje wyciek danych między kontami i miganie złego języka.</p>
+        </div>
+        <div class="card">
+          <h4>6. Tekst wtopiony w grafikę</h4>
+          <p>Napisy na obrazku banera nie skalują się z <code>fontScale</code>, nie działają z TalkBack, nie tłumaczą się i bywają ucinane przez <code>Crop</code>. Tytuł i CTA zawsze jako pola tekstowe.</p>
+        </div>
+        <div class="card">
+          <h4>7. Próba zrobienia „wszystkiego” w Etapie 1</h4>
+          <p>Startowanie od dyskowego cache SWR, paginacji, CMS-a i ogólnego <code>api_call</code> naraz blokuje dowiezienie MVP na miesiące.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 13 -->
+    <section id="sec-13" class="page-break">
+      <h2><span class="sec-num">13</span> Plan etapowego wdrożenia (Backend vs Mobile)</h2>
+      <p>
+        Plan jest ułożony tak, aby <strong>Etap 1 (Quick Win / MVP)</strong> dało się dowieźć szybko i bezpiecznie na produkcję (bez ciężkiego cache, paginacji i ogólnego <code>api_call</code>), a kolejne etapy dokładały możliwości inkrementalnie.
+      </p>
+
+      <!-- Phase 0 -->
+      <div class="phase-block">
+        <div class="phase-header">
+          <h3>Etap 0: Kontrakt i ustalenia <span class="badge">1–2 dni</span></h3>
+          <span class="badge badge-purple">Wspólnie</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4>Backend</h4>
+            <ul class="checklist">
+              <li>Wspólne zatwierdzenie JSON Schema (koperta + <code>RichText</code> + 3–4 komponenty MVP + akcje MVP).</li>
+              <li>Przygotowanie 2–3 złotych fixture'ów JSON (poprawny + edge case'y).</li>
+              <li>Ustalenie endpointu, nagłówków i źródła konfiguracji pilota (na start nawet statyczny config/JSON po stronie BFF).</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Mobile (Android)</h4>
+            <ul class="checklist">
+              <li>Wybór 1 prostego ekranu lub pojedynczego slotu pilotażowego.</li>
+              <li>Uzgodnienie punktów styku: router deeplinków, WebView allowlist, analityka/zgody, kill switch.</li>
+              <li>Ustalenie właściciela kontraktu i repozytorium schematów.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 1 -->
+      <div class="phase-block">
+        <div class="phase-header">
+          <h3>Etap 1: Quick Win / MVP na produkcję <span class="badge badge-ok">Szybkie dowiezienie</span></h3>
+          <span class="badge badge-ok">Cel: 1 Embedded Slot (np. baner) live</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4>Backend (BFF)</h4>
+            <ul class="checklist">
+              <li>Endpoint <code>GET /v1/sdui/placements?ids=...</code> obsługujący <code>X-SDUI-Version</code> i <code>Accept-Language</code>.</li>
+              <li>Zwracanie 2–3 komponentów MVP (np. <code>HeroBanner</code> z tokenem proporcji DS, <code>RichTextCard</code>) ze stabilnymi <code>id</code>.</li>
+              <li>Walidacja odpowiedzi przeciwko JSON Schema w CI/runtime + limit oryginału obrazków na CDN.</li>
+              <li>Możliwość szybkiego wyłączenia treści (<code>[]</code>) niezależnie od kill switcha klienckiego.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Mobile (Android)</h4>
+            <ul class="checklist">
+              <li>Moduł <code>core:richtext</code> (generyczne <code>RichTextUi&lt;L&gt;</code> → <code>RichTextView</code> + testy jednostkowe).</li>
+              <li>Moduły <code>core:sdui-contract</code> (izolacja per placement i per sekcja + limit 512 KB na strumieniu) i <code>core:sdui-components</code> (2–3 komponenty w <code>when</code>).</li>
+              <li>Orkiestrator placementów w hoście (1 request, <code>refresh()</code>, timeout 2–3 s, 401 → collapse, prosty <strong>in-memory cache</strong> czyszczony przy wylogowaniu) + <code>SduiSlot</code> / <code>sduiSlotItems</code> + <strong>kliencki kill switch</strong> (Remote Config).</li>
+              <li>Akcje MVP (<code>navigate</code>, <code>open_webview</code>, <code>open_external</code> z <code>https/tel/mailto</code>, <code>track_event</code>, <code>composite</code>), <strong>click tracking + podstawowe impressions</strong>, monitoring błędów parsowania i obrazków + <code>feature:sdui:sandbox</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase-block">
+        <div class="phase-header">
+          <h3>Etap 2: Pełne ekrany, Cache i Hybrydy <span class="badge">Rozwój</span></h3>
+          <span class="badge">Cel: SduiScreen + skalowanie</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4>Backend (BFF)</h4>
+            <ul class="checklist">
+              <li>Endpoint <code>GET /v1/sdui/screens/{id}</code> dla pełnych ekranów SDUI.</li>
+              <li>Nagłówki HTTP <code>ETag</code> (<code>304 Not Modified</code>) oraz <code>Cache-Control: max-age</code>.</li>
+              <li>Obsługa A/B testów i zwracanie listy aktywnych eksperymentów w <code>analytics.experiments</code>.</li>
+              <li>Wsparcie dla <code>native_slot</code> i akcji <code>dismiss_section</code> / <code>refresh_screen</code>.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Mobile (Android)</h4>
+            <ul class="checklist">
+              <li>Host pełnego ekranu <code>SduiScreen</code> (MVI, skeleton, error/retry, pull-to-refresh, fallback z <code>assets</code>).</li>
+              <li>Cache SWR (klucz: <code>id + userId + locale + sduiVersion + params</code>) + czyszczenie przy wylogowaniu.</li>
+              <li>Rejestr <code>Set&lt;NativeSlotInstaller&gt;</code> dla natywnych widgetów stanowych.</li>
+              <li>Tracking impressions (widoczność sekcji) + screenshot testy komponentów SDUI i <code>RichText</code> w CI.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase-block">
+        <div class="phase-header">
+          <h3>Etap 3: Skalowanie i CMS <span class="badge">Dojrzałość</span></h3>
+          <span class="badge">Cel: self-service dla produktu</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4>Backend (BFF)</h4>
+            <ul class="checklist">
+              <li>Podpięcie CMS / panelu edycji treści (z generowaniem strukturalnego <code>RichText</code> i podglądem).</li>
+              <li>Paginacja (<code>nextCursor</code>) dla długich feedów.</li>
+              <li>Polityka deprecacji starych typów komponentów na podstawie metryk wersji aplikacji.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Mobile (Android)</h4>
+            <ul class="checklist">
+              <li>Obsługa paginacji (deduplikacja po <code>id</code>, reset przy refreshu).</li>
+              <li>Zamknięte akcje domenowe (jeśli potrzebne interakcje z backendem bezpośrednio z sekcji).</li>
+              <li>Wsparcie dla szerokich ekranów (tablety / foldy) i rozbudowa katalogu komponentów DS.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 14 -->
+    <section id="sec-14" class="page-break">
+      <h2><span class="sec-num">14</span> Tablica decyzji roboczych (Do ustalenia)</h2>
+      <p>
+        Lista otwartych decyzji do wspólnego zamknięcia przed startem Etapu 1. W miarę ustaleń będziemy aktualizować kolumnę „Nasza decyzja” i status.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 17%;">Obszar</th>
+            <th style="width: 28%;">Pytanie / Decyzja</th>
+            <th style="width: 27%;">Opcje</th>
+            <th style="width: 18%;">Nasza decyzja</th>
+            <th style="width: 10%;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Rich Text</strong></td>
+            <td>Format kontraktu dla stylowania tekstu</td>
+            <td>Mini-Markdown / Strukturalny JSON</td>
+            <td><strong>Strukturalny JSON (Opcja B)</strong></td>
+            <td><span class="badge badge-ok">Ustalone</span></td>
+          </tr>
+          <tr>
+            <td><strong>Platformy (MVP)</strong></td>
+            <td>Zakres platform na start</td>
+            <td>Tylko Android / Android + iOS</td>
+            <td><strong>Tylko Android (Compose)</strong></td>
+            <td><span class="badge badge-ok">Ustalone</span></td>
+          </tr>
+          <tr>
+            <td><strong>Tryb startowy (MVP)</strong></td>
+            <td>Czy zaczynamy od Embedded Slot czy pełnego ekranu?</td>
+            <td>Embedded Slot (np. baner na istniejącym ekranie) / Pełny ekran</td>
+            <td><strong>Embedded Slot (Etap 1) → Pełny ekran (Etap 2)</strong></td>
+            <td><span class="badge badge-ok">Ustalone</span></td>
+          </tr>
+          <tr>
+            <td><strong>Miejsce pilotażowe</strong></td>
+            <td>Na którym istniejącym ekranie wstawiamy pierwszy <code>SduiSlot</code>?</td>
+            <td>Home (górny baner) / Profil / Szczegóły oferty</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Komponenty MVP</strong></td>
+            <td>Jakie 3–4 komponenty wchodzą do Etapu 1?</td>
+            <td>Np. HeroBanner, RichTextCard, SectionHeader, ListItem</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Kill switch &amp; Fallback</strong></td>
+            <td>Jak wyłączamy SDUI w razie awarii i co pokazujemy?</td>
+            <td>Remote Config → natywny ekran / lokalny JSON w assets</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Źródło treści</strong></td>
+            <td>Skąd BFF bierze konfigurację w Etapie 1 vs docelowo?</td>
+            <td>Config w BFF → później Headless CMS</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Właściciel kontraktu</strong></td>
+            <td>Gdzie leży JSON Schema i kto zatwierdza zmiany?</td>
+            <td>Osobne repo / folder w BFF + PR review Mobile+BE</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Strategia obrazków</strong></td>
+            <td>Proporcje obrazków + CDN resize + placeholder</td>
+            <td>Layoutowe: token DS / brak; Treściowe: <code>width/height</code> z CMS + <code>coerceIn</code>; CDN kubełki szerokości?</td>
+            <td class="decision-blank">Do ustalenia (rek.: podział wg roli)</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Wspólny model akcji</strong></td>
+            <td>Jak łączymy <code>core:richtext</code> z akcjami SDUI?</td>
+            <td>Generyczne <code>RichText&lt;L&gt;</code> / wspólny moduł <code>core:actions</code></td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Auth / 401 dla slotów</strong></td>
+            <td>Czy placements działają też dla niezalogowanych i jak obsługujemy 401?</td>
+            <td>Anonimowe + zalogowane; 401 = cichy collapse (bez logoutu)</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Analityka i zgody (bloker MVP)</strong></td>
+            <td>Domyślna klasyfikacja danych z serwera, <code>screenName</code> i click/impressions banera</td>
+            <td>Domyślnie wymagają zgody; <code>sdui_screen</code> + <code>screen_id</code> vs dynamiczne</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-danger">Bloker MVP</span></td>
+          </tr>
+          <tr>
+            <td><strong>WebView auth</strong></td>
+            <td>Czy linki SDUI mogą otwierać zalogowane sesje WebView?</td>
+            <td>Nie w MVP (rek.) / Osobny projekt tokenów</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Deprecacja / Force Update</strong></td>
+            <td>Jak długo utrzymujemy stare wersje komponentów w BFF?</td>
+            <td>Próg udziału wersji (&lt;1%) / mechanizm Force Update</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+          <tr>
+            <td><strong>Screenshot testy</strong></td>
+            <td>Jakim narzędziem testujemy snapshoty komponentów?</td>
+            <td>Roborazzi / Paparazzi</td>
+            <td class="decision-blank">Do ustalenia</td>
+            <td><span class="badge badge-warn">Otwarte</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="doc-footer">
+      <span>SDUI + Rich Text — Dokument Architektoniczny (Draft v0.6)</span>
+      <span>Plik: docs/sdui-architecture-workbench.html</span>
+    </footer>
+
+  </main>
+
+  <script>
+    function toggleAllJson() {
+      const blocks = Array.from(document.querySelectorAll('details.json-fold'));
+      const anyClosed = blocks.some(d => !d.open);
+      blocks.forEach(d => { d.open = anyClosed; });
+      const btn = document.getElementById('toggleAllJsonBtn');
+      if (btn) btn.textContent = anyClosed ? 'Zwiń wszystkie JSON-y' : 'Rozwiń wszystkie JSON-y';
+    }
+
+    // Automatyczne rozwinięcie wszystkich JSON-ów podczas drukowania / zapisu do PDF
+    let prePrintStates = [];
+    window.addEventListener('beforeprint', () => {
+      const blocks = Array.from(document.querySelectorAll('details.json-fold'));
+      prePrintStates = blocks.map(d => d.open);
+      blocks.forEach(d => { d.open = true; });
+    });
+    window.addEventListener('afterprint', () => {
+      const blocks = Array.from(document.querySelectorAll('details.json-fold'));
+      blocks.forEach((d, i) => { d.open = Boolean(prePrintStates[i]); });
+    });
+  </script>
+
+</body>
+</html>
