@@ -539,7 +539,7 @@
   <div class="toolbar">
     <div class="toolbar-title">
       <span>SDUI + Rich Text — Dokument Architektoniczny</span>
-      <span class="badge">Draft v0.6</span>
+      <span class="badge">Draft v0.7</span>
     </div>
     <div class="toolbar-actions">
       <button class="btn-secondary" id="toggleAllJsonBtn" onclick="toggleAllJson()">Rozwiń wszystkie JSON-y</button>
@@ -560,7 +560,7 @@
       <div class="meta-grid">
         <div class="meta-item">
           <span>Status</span>
-          <strong>Roboczy (Draft v0.6)</strong>
+          <strong>Roboczy (Draft v0.7)</strong>
         </div>
         <div class="meta-item">
           <span>Platforma</span>
@@ -1202,7 +1202,7 @@
       <ul>
         <li><strong>Nieznany typ bloku</strong> (np. przyszły <code>numbered_list</code> lub <code>callout</code>) → bezpieczne pominięcie (<code>UnknownBlock</code>) + log non-fatal.</li>
         <li><strong>Nieznana akcja w linku</strong> → tekst renderuje się jako <strong>zwykły tekst</strong> (bez podkreślenia i bez klikalności — nie zostawiamy martwego linku).</li>
-        <li><strong>Brak zależności od SDUI (i brak drugiego katalogu akcji):</strong> <code>core:richtext</code> jest generyczne po typie akcji linku — <code>RichTextUi&lt;L&gt;</code> i <code>RichTextView(content: RichTextUi&lt;L&gt;, onLinkClick: (L) -&gt; Unit)</code> (albo współdzieli z SDUI mały moduł <code>core:actions</code>). Dzięki temu unikamy rozjazdu dwóch równoległych katalogów akcji.</li>
+        <li><strong>Brak zależności od SDUI (i brak drugiego katalogu akcji):</strong> <code>core:richtext</code> jest generyczne po typie akcji linku: <code>RichText&lt;out L&gt;</code>, <code>RichTextParser.parse(json, linkDecoder)</code> oraz <code>RichTextView(text: RichText&lt;L&gt;, onLinkClick: (L) -&gt; Unit)</code>. SDUI podaje swój dekoder akcji, a inne ekrany (np. regulaminy) swój — jeden katalog akcji, zero zależności <code>richtext → sdui</code>.</li>
       </ul>
     </section>
 
@@ -1394,46 +1394,87 @@ Accept-Language: pl-PL        # język ustawiony w aplikacji (per-app language, 
     <section id="sec-10" class="page-break">
       <h2><span class="sec-num">10</span> Architektura modułowa Android (Compose)</h2>
       <p>
-        Poniższy podział modułów jest niezależny od konkretnej aplikacji — bazuje na czystych granicach <code>api</code> / <code>impl</code>, MVI i izolacji warstwy danych.
+        Zaczynamy od <strong>3 modułów (+ opcjonalny sandbox)</strong> zamiast 6. Powód: <code>contract</code>, mappery i adaptery UI przy dodawaniu komponentu zmieniają się <em>zawsze razem</em> — ich rozbicie wydłużyłoby build bez zysku. Kluczem do szybkich buildów jest natomiast <strong>nieprzezroczyste (opaque) <code>core:sdui:api</code></strong>, dzięki któremu dodanie nowego komponentu lub akcji nie rekompiluje ekranów hostujących.
       </p>
 
+      <h3>Moduły w Etapie 1</h3>
       <table>
         <thead>
           <tr>
-            <th style="width: 26%;">Moduł</th>
-            <th style="width: 74%;">Odpowiedzialność</th>
+            <th style="width: 24%;">Moduł</th>
+            <th style="width: 76%;">Odpowiedzialność i zasady ABI</th>
           </tr>
         </thead>
         <tbody>
           <tr>
+            <td><code>core:sdui:api</code></td>
+            <td><strong>Ultra-cienkie, opaque API dla hostów</strong> (tylko <code>compose.runtime/foundation</code> + <code>coroutines</code>; <strong>bez Hilta, bez DS, bez komponentów i bez <code>SduiAction</code></strong>). Zawiera: <code>SduiPlacementsController.Factory</code>, <code>@Stable SduiPlacementsState</code> (z <code>Empty</code> do <code>@Preview</code>), <code>SduiBlock</code>, <code>sduiSlotItems(...)</code>, <code>SduiSlot(...)</code> oraz <code>NativeSlotInstaller</code>. Brak <code>inline</code> i <code>data class</code> w publicznym API.</td>
+          </tr>
+          <tr>
+            <td><code>core:sdui:impl</code></td>
+            <td>Repozytorium (sieć, cache, kill switch), kontroler, <code>ActionDispatcher</code>, Hilt (<code>@Binds</code>, <code>@Multibinds Set&lt;NativeSlotInstaller&gt;</code>) oraz wewnętrzne pakiety: <code>contract/</code> (DTO + parser z izolacją sekcji, <strong>bez importów <code>androidx.*</code></strong> — pilnowane testem architektury), <code>ui/</code> (mapper DTO→UI + wyczerpujący <code>when</code> delegujący do <code>core:designsystem</code>), <code>actions/</code>, <code>slots/</code>.</td>
+          </tr>
+          <tr>
             <td><code>core:richtext</code></td>
-            <td><strong>Osobny, reużywalny moduł</strong> dla całej aplikacji: modele <code>RichText</code> (<code>Paragraph</code>, <code>BulletList</code>, <code>Span</code>), bezpieczny mapper i komponent Compose <code>RichTextView</code> (<code>AnnotatedString</code> + <code>LinkAnnotation</code>).</td>
+            <td><strong>Osobny, reużywalny moduł</strong> dla całej aplikacji (pakiety <code>model/</code>, <code>parser/</code>, <code>ui/</code>; bez Hilta i bez zależności od SDUI). Generyczne <code>RichText&lt;L&gt;</code> + <code>RichTextParser.parse(json, linkDecoder)</code> + <code>RichTextView</code>.</td>
           </tr>
           <tr>
-            <td><code>core:sdui-contract</code></td>
-            <td>Czysty moduł Kotlin/JVM (bez Androida): DTO odpowiedzi, komponentów i akcji, osobna konfiguracja <code>Json</code> dla SDUI oraz bezpieczny parser z izolacją błędów per sekcja.</td>
-          </tr>
-          <tr>
-            <td><code>core:sdui-components</code></td>
-            <td>Modele UI, mapper DTO → UI (walidacja semantyczna, ukrywanie martwych CTA) oraz renderery komponentów Design Systemu w wyczerpującym <code>when</code>.</td>
-          </tr>
-          <tr>
-            <td><code>feature:sdui:api</code></td>
-            <td>Publiczne punkty wejścia: <code>SduiSlot(placementId)</code> (do osadzania np. banera na istniejącym ekranie), rozszerzenie <code>LazyListScope.sduiSlotItems(...)</code> (bez zagnieżdżonego <code>LazyColumn</code>), klucz nawigacji <code>SduiScreenRoute(screenId)</code> oraz interfejs <code>NativeSlotInstaller</code>.</td>
-          </tr>
-          <tr>
-            <td><code>feature:sdui:impl</code></td>
-            <td>Ekran hostujący w MVI (<code>ViewModel</code>, <code>UiState</code>, <code>UiEvent</code>), repozytorium (sieć + cache + kill switch), <code>ActionDispatcher</code> i rejestr <code>Set&lt;NativeSlotInstaller&gt;</code>.</td>
-          </tr>
-          <tr>
-            <td><code>feature:sdui:sandbox</code></td>
-            <td>Ekran developerski (debug only) do podglądu mockowych JSON-ów, symulacji błędów, nieznanych komponentów i wolnej sieci.</td>
+            <td><code>core:sdui:sandbox</code><br/><span class="badge">Opcjonalnie</span></td>
+            <td>Moduł developerski (debug only) do podglądu mockowych JSON-ów, symulacji błędów i nieznanych komponentów. Jeśli w aplikacji brak infrastruktury sandboxów — ekran debug w <code>core:sdui:impl/src/debug</code>.</td>
           </tr>
         </tbody>
       </table>
 
-      <h3>Kluczowe wzorce implementacyjne (ważne detale!)</h3>
-<pre><code>// 1. Osobna instancja Json dla SDUI (nie przez globalny konwerter Retrofita!)
+      <h3>Graf zależności i reguły</h3>
+<pre><code>feature:home:impl ─────┐
+feature:profile:impl ──┼──▶ core:sdui:api ──▶ compose.runtime/foundation, coroutines
+feature:wallet:impl ───┘        ▲             (bez Hilta, bez DS, bez komponentów)
+   (NativeSlotInstaller)        │
+                                │ implementation
+app ──▶ core:sdui:impl ─────────┘
+              ├──▶ core:richtext ──▶ core:designsystem
+              ├──▶ core:designsystem
+              ├──▶ core:network / router deeplinków / webview / analytics
+              └──  pakiety: contract/ (pure Kotlin), data/, ui/, actions/, slots/</code></pre>
+      <ul>
+        <li><strong><code>core:sdui:impl</code> nigdy nie zależy od <code>api</code> innych feature'ów:</strong> nawigacja idzie wyłącznie przez router deeplinków, a natywne sloty przez <code>@Multibinds Set&lt;NativeSlotInstaller&gt;</code>.</li>
+        <li><strong>Właściwe komponenty wizualne</strong> (<code>DsHeroBanner</code>, <code>DsInfoCard</code>) żyją w <code>core:designsystem</code> (nie tworzymy osobnego <code>core:sdui-components</code>).</li>
+        <li><strong>Kiedy wydzielić kolejne moduły (wyzwalacze):</strong>
+          <ul>
+            <li>Decyzja o iOS/KMP lub współdzielenie DTO z BFF w Kotlinie → wydzielenie pakietu <code>contract/</code> do <code>core:sdui-contract</code> (oraz <code>core:richtext-model</code>).</li>
+            <li>Pełne ekrany SDUI w Etapie 2 (jeśli obowiązuje zasada „ekrany tylko w <code>feature:*</code>”) → cienki moduł <code>feature:sdui</code> nad <code>core:sdui</code>.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Kluczowe wzorce implementacyjne</h3>
+<pre><code>// 1. core:sdui:api — nieprzezroczyste (opaque) API bez wycieku komponentów i akcji
+interface SduiPlacementsController {
+    val state: StateFlow&lt;SduiPlacementsState&gt;
+    fun refresh()
+    fun interface Factory {
+        fun create(scope: CoroutineScope, placementIds: List&lt;String&gt;): SduiPlacementsController
+    }
+}
+
+@Stable
+interface SduiPlacementsState {
+    fun blocks(placementId: String): List&lt;SduiBlock&gt;
+    @Composable fun Render(block: SduiBlock, modifier: Modifier)
+    companion object { val Empty: SduiPlacementsState = EmptyPlacementsState } // do @Preview i testów
+}
+
+interface SduiBlock { val key: String; val contentType: String }
+
+fun LazyListScope.sduiSlotItems(state: SduiPlacementsState, placementId: String) {
+    items(
+        items = state.blocks(placementId),
+        key = { "sdui:$placementId:${it.key}" },   // namespace: zero kolizji z kluczami hosta
+        contentType = { "sdui:${it.contentType}" },
+    ) { block -&gt; state.Render(block, Modifier) }
+}
+
+// 2. core:sdui:impl — osobny Json + izolacja błędów per sekcja + wyczerpujący `when`
 val sduiJson = Json {
     ignoreUnknownKeys = true
     coerceInputValues = true        // wymaga wartości domyślnych na enumach!
@@ -1441,11 +1482,9 @@ val sduiJson = Json {
     classDiscriminator = "type"
 }
 
-// 2. Izolacja błędów na poziomie sekcji (1 zła sekcja nie wywala całego ekranu)
 fun parseSections(rawSections: List&lt;JsonElement&gt;): ParseResult {
     val parsed = mutableListOf&lt;SduiComponentDto&gt;()
     val errors = mutableListOf&lt;SectionParseError&gt;()
-
     rawSections.forEachIndexed { index, element -&gt;
         runCatching { sduiJson.decodeFromJsonElement(ComponentSerializer, element) }
             .onSuccess { parsed += it }
@@ -1457,41 +1496,28 @@ fun parseSections(rawSections: List&lt;JsonElement&gt;): ParseResult {
     return ParseResult(parsed, errors)
 }
 
-// 3. Zamknięty zbiór komponentów DS -> wyczerpujący `when` (compile-time safety!)
 @Composable
-fun RenderSection(item: SduiSectionUi, slots: NativeSlotRegistry, onAction: (SduiAction) -&gt; Unit) {
+internal fun RenderSection(item: SduiSectionUi, slots: NativeSlotRegistry, onAction: (SduiAction) -&gt; Unit) {
     when (item) {
         is SduiSectionUi.HeroBanner -&gt; HeroBannerSection(item, onAction)
-        is SduiSectionUi.RichTextCard -&gt; RichTextCardSection(item, onAction)
+        is SduiSectionUi.InfoCard -&gt; InfoCardSection(item, onAction)
         is SduiSectionUi.NativeSlot -&gt; slots.Render(item.slotKey, item.id, item.params)
     }
 }</code></pre>
 
-      <ul>
-        <li><strong>Dlaczego <code>when</code> zamiast <code>Map&lt;KClass, Renderer&gt;</code>?</strong> Komponenty DS są zamkniętym zbiorem znanym w czasie kompilacji — wyczerpujący <code>when</code> wymusza dodanie renderera dla każdego nowego typu bez rzutowań. Otwarty rejestr (<code>Set&lt;NativeSlotInstaller&gt;</code>) zostawiamy wyłącznie dla <code>native_slot</code> (z weryfikacją duplikatów <code>slotKey</code> przy starcie).</li>
-        <li><strong>DTO nigdy nie trafiają do UI:</strong> mapper DTO → UI w <code>data/</code> odsiewa puste/błędne dane (np. <code>aspectRatio &lt;= 0</code>) i ukrywa przyciski z nieznaną akcją.</li>
-        <li><strong>Zasady dla <code>SduiSlot</code> na istniejących ekranach:</strong>
-          <ul>
-            <li><strong>Ekran hostujący pobiera placementy z góry:</strong> host deklaruje wszystkie swoje placementy (np. <code>placementsState = rememberSduiPlacements("home_top", "home_bottom")</code> / w swoim ViewModelu) i wykonuje <strong>jeden request przy wejściu</strong> oraz udostępnia <code>placements.refresh()</code> spięte z pull-to-refresh hosta. Sam <code>SduiSlot</code> jest bezstanowym rendererem.</li>
-            <li><strong>Nigdy nie zagnieżdżaj <code>LazyColumn</code></strong> — jeśli ekran hostujący używa <code>LazyColumn</code>, slot renderuj przez <code>LazyListScope.sduiSlotItems(...)</code> albo zwykły <code>Column</code> (dla 1–2 elementów typu baner).</li>
-            <li><strong>Ochrona przed Layout Shift (skakaniem treści):</strong> in-memory cache (Etap 1) + dyskowy SWR (Etap 2) + płynne <code>AnimatedVisibility</code> (albo umieszczenie pilota poniżej pierwszego ekranu).</li>
-          </ul>
-        </li>
-      </ul>
-
       <h3>Przykład integracji w istniejącym module feature (np. <code>feature:home</code>)</h3>
       <p>
-        Istniejący moduł <strong>nie zna szczegółów parsowania, sieci ani komponentów SDUI</strong>. Aby dodać miejsce na baner/sekcję SDUI na swoim ekranie, musi zrobić tylko 3 rzeczy:
+        Istniejący moduł <strong>nie zna ani komponentów, ani akcji SDUI</strong> (akcje obsługuje renderer wewnątrz <code>core:sdui:impl</code>). Dodanie miejsca na baner/sekcję wymaga tylko 3 kroków:
       </p>
       <ol>
-        <li>Dodać zależność wyłącznie do <code>feature:sdui:api</code> w <code>build.gradle.kts</code>.</li>
-        <li>W swoim <code>ViewModel</code> wstrzyknąć <code>SduiPlacementsController</code>, zadeklarować ID swoich slotów i podpiąć <code>refresh()</code> pod pull-to-refresh.</li>
-        <li>W Compose wstawić placeholder <code>sduiSlotItems(...)</code> (w <code>LazyColumn</code>) lub <code>SduiSlot(...)</code> (w zwykłym <code>Column</code>). Gdy brak danych / błąd / kill switch — placeholder znika (<code>0 dp</code>).</li>
+        <li>Dodać zależność wyłącznie do <code>core:sdui:api</code> w <code>build.gradle.kts</code>.</li>
+        <li>W swoim <code>ViewModel</code> wstrzyknąć <code>SduiPlacementsController.Factory</code>, zadeklarować ID slotów i podpiąć <code>refresh()</code> pod pull-to-refresh.</li>
+        <li>W Compose wstawić <code>sduiSlotItems(sduiState, placementId)</code> (w <code>LazyColumn</code>) lub <code>SduiSlot(sduiState, placementId)</code> (w <code>Column</code>). Gdy brak danych / błąd / kill switch — placeholder znika (<code>0 dp</code>).</li>
       </ol>
 
 <pre><code>// 1. feature/home/impl/build.gradle.kts — jedyna nowa zależność
 dependencies {
-    implementation(projects.feature.sdui.api)
+    implementation(projects.core.sdui.api)
 }
 
 // 2. HomeViewModel.kt — deklaracja placementów z góry (1 wspólny request)
@@ -1512,34 +1538,25 @@ class HomeViewModel @Inject constructor(
     }
 }
 
-// 3. HomeScreen.kt — wstawienie placeholderów w istniejący UI
+// 3. HomeScreen.kt — zero wiedzy o SduiAction i komponentach!
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    sduiState: SduiPlacementsState,
-    onSduiAction: (SduiAction) -&gt; Unit,
+    sduiState: SduiPlacementsState,   // w @Preview wystarczy SduiPlacementsState.Empty
 ) {
     // Wariant A: ekran z LazyColumn (bez zagnieżdżonego LazyColumn!)
     LazyColumn {
-        sduiSlotItems(
-            state = sduiState,
-            placementId = "home_top_banner",
-            onAction = onSduiAction,
-        )
+        sduiSlotItems(sduiState, placementId = "home_top_banner")
 
         item(key = "native_header") { NativeHomeHeader(uiState) }
         items(uiState.orders, key = { it.id }) { NativeOrderRow(it) }
 
-        sduiSlotItems(
-            state = sduiState,
-            placementId = "home_bottom_info",
-            onAction = onSduiAction,
-        )
+        sduiSlotItems(sduiState, placementId = "home_bottom_info")
     }
 
     // Wariant B: ekran ze zwykłym Column (np. pojedynczy baner na górze ekranu)
     // Column {
-    //     SduiSlot(state = sduiState, placementId = "home_top_banner", onAction = onSduiAction)
+    //     SduiSlot(sduiState, placementId = "home_top_banner")
     //     NativeContent(uiState)
     // }
 }</code></pre>
@@ -1651,10 +1668,10 @@ fun HomeScreen(
           <div>
             <h4>Mobile (Android)</h4>
             <ul class="checklist">
-              <li>Moduł <code>core:richtext</code> (generyczne <code>RichTextUi&lt;L&gt;</code> → <code>RichTextView</code> + testy jednostkowe).</li>
-              <li>Moduły <code>core:sdui-contract</code> (izolacja per placement i per sekcja + limit 512 KB na strumieniu) i <code>core:sdui-components</code> (2–3 komponenty w <code>when</code>).</li>
-              <li>Orkiestrator placementów w hoście (1 request, <code>refresh()</code>, timeout 2–3 s, 401 → collapse, prosty <strong>in-memory cache</strong> czyszczony przy wylogowaniu) + <code>SduiSlot</code> / <code>sduiSlotItems</code> + <strong>kliencki kill switch</strong> (Remote Config).</li>
-              <li>Akcje MVP (<code>navigate</code>, <code>open_webview</code>, <code>open_external</code> z <code>https/tel/mailto</code>, <code>track_event</code>, <code>composite</code>), <strong>click tracking + podstawowe impressions</strong>, monitoring błędów parsowania i obrazków + <code>feature:sdui:sandbox</code>.</li>
+              <li>Moduł <code>core:richtext</code> (generyczne <code>RichText&lt;L&gt;</code> + <code>RichTextParser</code> + <code>RichTextView</code> + testy jednostkowe).</li>
+              <li>Moduły <code>core:sdui:api</code> (opaque <code>SduiPlacementsState</code>, <code>SduiSlot</code>, <code>sduiSlotItems</code> z namespace'em kluczy) i <code>core:sdui:impl</code> (pakiety <code>contract/</code> z izolacją per placement/sekcja i limitem 512 KB, <code>ui/</code> z 2–3 komponentami w <code>when</code>).</li>
+              <li>Orkiestrator placementów (1 request, <code>refresh()</code>, timeout 2–3 s, 401 → collapse, lekki <strong>in-memory cache</strong> czyszczony przy wylogowaniu) + <strong>kliencki kill switch</strong> (Remote Config).</li>
+              <li>Akcje MVP (<code>navigate</code>, <code>open_webview</code>, <code>open_external</code> z <code>https/tel/mailto</code>, <code>track_event</code>, <code>composite</code>), <strong>click tracking + podstawowe impressions</strong>, monitoring błędów parsowania i obrazków + <code>core:sdui:sandbox</code> (lub ekran debug).</li>
             </ul>
           </div>
         </div>
@@ -1797,11 +1814,18 @@ fun HomeScreen(
             <td><span class="badge badge-warn">Otwarte</span></td>
           </tr>
           <tr>
+            <td><strong>Struktura modułów</strong></td>
+            <td>Podział modułów na Etap 1</td>
+            <td><code>core:sdui:api</code> (opaque) + <code>core:sdui:impl</code> + <code>core:richtext</code> vs 6 modułów</td>
+            <td><strong><code>core:sdui:api</code> + <code>core:sdui:impl</code> + <code>core:richtext</code></strong></td>
+            <td><span class="badge badge-ok">Ustalone</span></td>
+          </tr>
+          <tr>
             <td><strong>Wspólny model akcji</strong></td>
             <td>Jak łączymy <code>core:richtext</code> z akcjami SDUI?</td>
             <td>Generyczne <code>RichText&lt;L&gt;</code> / wspólny moduł <code>core:actions</code></td>
-            <td class="decision-blank">Do ustalenia</td>
-            <td><span class="badge badge-warn">Otwarte</span></td>
+            <td><strong>Generyczne <code>RichText&lt;L&gt;</code> + <code>linkDecoder</code></strong></td>
+            <td><span class="badge badge-ok">Ustalone</span></td>
           </tr>
           <tr>
             <td><strong>Auth / 401 dla slotów</strong></td>
@@ -1843,7 +1867,7 @@ fun HomeScreen(
     </section>
 
     <footer class="doc-footer">
-      <span>SDUI + Rich Text — Dokument Architektoniczny (Draft v0.6)</span>
+      <span>SDUI + Rich Text — Dokument Architektoniczny (Draft v0.7)</span>
       <span>Plik: docs/sdui-architecture-workbench.html</span>
     </footer>
 
