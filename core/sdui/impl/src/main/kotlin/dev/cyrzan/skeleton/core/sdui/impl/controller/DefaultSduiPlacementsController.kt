@@ -2,6 +2,7 @@ package dev.cyrzan.skeleton.core.sdui.impl.controller
 
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsState
+import dev.cyrzan.skeleton.core.sdui.impl.analytics.ImpressionLog
 import dev.cyrzan.skeleton.core.sdui.impl.data.Placement
 import dev.cyrzan.skeleton.core.sdui.impl.data.PlacementsResult
 import dev.cyrzan.skeleton.core.sdui.impl.data.SduiRepository
@@ -44,6 +45,7 @@ internal class DefaultSduiPlacementsController(
     /** `null` until something was loaded. */
     private val loaded = MutableStateFlow<Map<String, Placement>?>(null)
     private var loadJob: Job? = null
+    private val impressions = ImpressionLog()
 
     init {
         scope.launch {
@@ -78,7 +80,7 @@ internal class DefaultSduiPlacementsController(
         mutableState.value = if (placements.isNullOrEmpty()) {
             SduiPlacementsState.Empty
         } else {
-            withContext(mappingDispatcher) { stateFactory.create(placements) }
+            withContext(mappingDispatcher) { stateFactory.create(placements, impressions) }
         }
     }
 }

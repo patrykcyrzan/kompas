@@ -139,7 +139,7 @@ class DefaultSduiPlacementsControllerTest {
         placementIds = ids,
         repository = repository,
         killSwitch = killSwitch,
-        stateFactory = SduiStateFactory { SduiUiState(SduiMapper(setOf("picsum.photos"), ActionMapper()).map(it).sections, runtime = null) },
+        stateFactory = SduiStateFactory { placements, _ -> SduiUiState(SduiMapper(setOf("picsum.photos"), ActionMapper()).map(placements).sections, runtime = null) },
         mappingDispatcher = StandardTestDispatcher(testScheduler),
     )
 }

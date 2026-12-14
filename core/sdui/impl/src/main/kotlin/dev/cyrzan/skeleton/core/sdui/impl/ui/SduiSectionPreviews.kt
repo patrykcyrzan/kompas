@@ -60,7 +60,7 @@ private val previewSections = listOf(
 private fun SduiSectionsPreview() {
     SkeletonTheme(dynamicColor = false) {
         Column(Modifier.background(MaterialTheme.colorScheme.background)) {
-            previewSections.forEach { SduiSectionRenderer(it, onAction = {}) }
+            previewSections.forEach { SduiSectionRenderer(it, onAction = { _, _ -> }) }
         }
     }
 }

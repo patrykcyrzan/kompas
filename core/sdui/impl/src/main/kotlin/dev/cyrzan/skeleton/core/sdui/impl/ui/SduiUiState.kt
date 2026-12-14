@@ -7,13 +7,20 @@ import dev.cyrzan.skeleton.core.sdui.api.SduiBlock
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsState
 import dev.cyrzan.skeleton.core.sdui.impl.actions.SduiActionRuntime
 import dev.cyrzan.skeleton.core.sdui.impl.actions.rememberActionDispatcher
+import dev.cyrzan.skeleton.core.sdui.impl.analytics.ImpressionLog
+import dev.cyrzan.skeleton.core.sdui.impl.analytics.trackImpression
 import dev.cyrzan.skeleton.core.sdui.impl.ui.model.SduiSectionUi
 
-/** The state hosts get: mapped, validated sections per placement, drawn with their actions. */
+/**
+ * The state hosts get: mapped, validated sections per placement, drawn with their actions and analytics.
+ *
+ * @param runtime `null` draws without actions and analytics (tests, previews).
+ */
 @Immutable
 internal class SduiUiState(
     private val sections: Map<String, List<SduiSectionUi>>,
     private val runtime: SduiActionRuntime?,
+    private val impressions: ImpressionLog = ImpressionLog(),
 ) : SduiPlacementsState {
 
     override fun blocks(placementId: String): List<SduiBlock> = sections[placementId].orEmpty()
@@ -22,7 +29,21 @@ internal class SduiUiState(
     override fun Render(block: SduiBlock, modifier: Modifier) {
         // Blocks handed out by this state are always sections; anything else is not ours to draw.
         val section = block as? SduiSectionUi ?: return
-        val dispatcher = runtime?.let { rememberActionDispatcher(it) }
-        SduiSectionRenderer(section = section, onAction = { dispatcher?.dispatch(it) }, modifier = modifier)
+        if (runtime == null) {
+            SduiSectionRenderer(section = section, onAction = { _, _ -> }, modifier = modifier)
+            return
+        }
+        val dispatcher = rememberActionDispatcher(runtime)
+        val impressionKey = "${section.analytics.placementId}:${section.id}:${section.analytics.impressionId}"
+        SduiSectionRenderer(
+            section = section,
+            onAction = { action, itemId ->
+                runtime.tracker.click(section.analytics, section.id, itemId)
+                dispatcher.dispatch(action)
+            },
+            modifier = modifier.trackImpression {
+                if (impressions.firstTime(impressionKey)) runtime.tracker.impression(section.analytics, section.id)
+            },
+        )
     }
 }

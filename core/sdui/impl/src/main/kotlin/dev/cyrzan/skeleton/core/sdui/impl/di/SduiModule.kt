@@ -57,6 +57,8 @@ internal interface SduiModule {
 
         @Provides
         fun provideStateFactory(mapper: SduiMapper, runtime: SduiActionRuntime): SduiStateFactory =
-            SduiStateFactory { placements -> SduiUiState(mapper.map(placements).sections, runtime) }
+            SduiStateFactory { placements, impressions ->
+                SduiUiState(mapper.map(placements).sections, runtime, impressions)
+            }
     }
 }
