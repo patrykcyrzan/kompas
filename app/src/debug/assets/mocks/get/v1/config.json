@@ -4,5 +4,9 @@
     "enabled": true,
     "channel_id": "kompas-support",
     "welcome_message": "Hi! Chat enabled by the app config (mocks/get/v1/config.json)."
+  },
+  "sdui": {
+    "enabled": true,
+    "disabled_placements": []
   }
 }

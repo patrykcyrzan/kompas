@@ -48,3 +48,25 @@ Negatywne fixture'y celowo **nie przechodzą** walidacji schematem – CI backen
 | Sekcje w placemencie | 50 | obcięcie + log |
 | Elementy w kolekcji | 30 | obcięcie + log |
 | Timeout | 3 s | collapse, bez retry |
+
+## 3. Kill switch – procedura dla on-calla
+
+Kill switch to część `sdui` w odpowiedzi `GET /v1/config` (ten sam endpoint co konfiguracja czatu, **nie** BFF SDUI):
+
+```json
+"sdui": {
+  "enabled": true,
+  "disabled_placements": ["home_top_banner"]
+}
+```
+
+| Sytuacja | Co ustawić | Efekt w aplikacji |
+|---|---|---|
+| Zła treść w jednym slocie (np. błędna kampania) | `disabled_placements: ["home_top_banner"]` | Slot zwija się (0 dp), reszta działa. |
+| BFF SDUI leży / zwraca śmieci / crashuje klienta | `enabled: false` | Wszystkie sloty zwinięte, **żadnych requestów** do BFF. |
+| Powrót | `enabled: true`, pusta lista | Sloty ładują się same – bez restartu. |
+
+- Aplikacja pobiera config przy każdym powrocie na pierwszy plan; zmiana działa najpóźniej przy następnym otwarciu aplikacji.
+- Ostatnia wartość jest zapisana na urządzeniu – wyłączenie przetrwa restart i brak sieci.
+- Odpowiedź configu **bez** części `sdui` niczego nie wyłącza; nieudany request configu niczego nie zmienia.
+- Samo „wyłączenie treści” (bez awarii klienta) robi BFF: pusta lista `[]` dla placementu.

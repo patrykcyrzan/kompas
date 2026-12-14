@@ -21,6 +21,7 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.webview)
 
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.serialization.json)
