@@ -8,9 +8,11 @@ import dagger.hilt.components.SingletonComponent
 import dev.cyrzan.skeleton.core.data.repository.SessionRepository
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import dev.cyrzan.skeleton.core.sdui.impl.SduiConfigurator
+import dev.cyrzan.skeleton.core.sdui.impl.SduiHostBindings
+import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
+import dev.cyrzan.skeleton.core.sdui.impl.ui.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiPlacementsControllerFactory
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiStateFactory
-import dev.cyrzan.skeleton.core.sdui.impl.controller.SectionsState
 import dev.cyrzan.skeleton.core.sdui.impl.data.SduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.SduiRemoteDataSource
 import dev.cyrzan.skeleton.core.sdui.impl.killswitch.PrefsSduiKillSwitch
@@ -45,6 +47,12 @@ internal interface SduiModule {
             )
 
         @Provides
-        fun provideStateFactory(): SduiStateFactory = SduiStateFactory(::SectionsState)
+        @Singleton
+        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(imageHosts = bindings.imageHosts)
+
+        @Provides
+        fun provideStateFactory(mapper: SduiMapper): SduiStateFactory = SduiStateFactory { placements ->
+            SduiUiState(mapper.map(placements).sections)
+        }
     }
 }
