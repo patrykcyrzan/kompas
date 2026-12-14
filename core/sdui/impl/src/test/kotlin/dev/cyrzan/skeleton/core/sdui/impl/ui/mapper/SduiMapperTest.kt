@@ -1,6 +1,7 @@
 package dev.cyrzan.skeleton.core.sdui.impl.ui.mapper
 
 import dev.cyrzan.skeleton.core.sdui.impl.Fixtures
+import dev.cyrzan.skeleton.core.sdui.impl.actions.ActionMapper
 import dev.cyrzan.skeleton.core.sdui.impl.actions.SduiAction
 import dev.cyrzan.skeleton.core.sdui.impl.contract.ParseResult
 import dev.cyrzan.skeleton.core.sdui.impl.contract.SduiParser
@@ -18,7 +19,10 @@ import org.junit.Test
 
 class SduiMapperTest {
 
-    private val mapper = SduiMapper(imageHosts = setOf("picsum.photos", "cdn.example.com"))
+    private val mapper = SduiMapper(
+        imageHosts = setOf("picsum.photos", "cdn.example.com"),
+        actionMapper = ActionMapper(webViewHosts = setOf("example.com")),
+    )
 
     @Test
     fun `valid fixture maps every component`() {

@@ -5,6 +5,7 @@ import dev.cyrzan.skeleton.core.sdui.impl.data.FakeFetcher
 import dev.cyrzan.skeleton.core.sdui.impl.data.SduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.FailureReason
 import dev.cyrzan.skeleton.core.sdui.impl.killswitch.SduiSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.actions.ActionMapper
 import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
 import dev.cyrzan.skeleton.core.sdui.impl.ui.mapper.SduiMapper
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,7 +139,7 @@ class DefaultSduiPlacementsControllerTest {
         placementIds = ids,
         repository = repository,
         killSwitch = killSwitch,
-        stateFactory = SduiStateFactory { SduiUiState(SduiMapper(imageHosts = setOf("picsum.photos")).map(it).sections) },
+        stateFactory = SduiStateFactory { SduiUiState(SduiMapper(setOf("picsum.photos"), ActionMapper()).map(it).sections, runtime = null) },
         mappingDispatcher = StandardTestDispatcher(testScheduler),
     )
 }

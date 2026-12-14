@@ -9,6 +9,8 @@ import dev.cyrzan.skeleton.core.data.repository.SessionRepository
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import dev.cyrzan.skeleton.core.sdui.impl.SduiConfigurator
 import dev.cyrzan.skeleton.core.sdui.impl.SduiHostBindings
+import dev.cyrzan.skeleton.core.sdui.impl.actions.ActionMapper
+import dev.cyrzan.skeleton.core.sdui.impl.actions.SduiActionRuntime
 import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
 import dev.cyrzan.skeleton.core.sdui.impl.ui.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiPlacementsControllerFactory
@@ -48,11 +50,13 @@ internal interface SduiModule {
 
         @Provides
         @Singleton
-        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(imageHosts = bindings.imageHosts)
+        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(
+            imageHosts = bindings.imageHosts,
+            actionMapper = ActionMapper(webViewHosts = bindings.webViewHosts),
+        )
 
         @Provides
-        fun provideStateFactory(mapper: SduiMapper): SduiStateFactory = SduiStateFactory { placements ->
-            SduiUiState(mapper.map(placements).sections)
-        }
+        fun provideStateFactory(mapper: SduiMapper, runtime: SduiActionRuntime): SduiStateFactory =
+            SduiStateFactory { placements -> SduiUiState(mapper.map(placements).sections, runtime) }
     }
 }

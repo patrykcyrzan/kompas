@@ -45,7 +45,7 @@ internal class MappedPlacements(
  */
 internal class SduiMapper(
     imageHosts: Set<String>,
-    private val actionMapper: ActionMapper = ActionMapper(),
+    private val actionMapper: ActionMapper,
 ) {
 
     private val imageHosts = imageHosts.map { it.lowercase() }
