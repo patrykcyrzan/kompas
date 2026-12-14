@@ -21,7 +21,7 @@ class SduiUiStateTest {
 
     @Test
     fun `blocks wrap the domain sections of a placement`() {
-        val state = SduiUiState(mapOf("home_bottom_info" to listOf(card)))
+        val state = SduiUiState(mapOf("home_bottom_info" to listOf(card)), runtime = null)
 
         val block = state.blocks("home_bottom_info").single()
         assertEquals("card", block.key)

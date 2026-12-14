@@ -17,7 +17,10 @@ import org.junit.Test
 
 class SduiMapperTest {
 
-    private val mapper = SduiMapper(imageHosts = setOf("picsum.photos", "cdn.example.com"))
+    private val mapper = SduiMapper(
+        imageHosts = setOf("picsum.photos", "cdn.example.com"),
+        actionMapper = ActionMapper(webViewHosts = setOf("example.com")),
+    )
 
     @Test
     fun `valid fixture maps every component`() {

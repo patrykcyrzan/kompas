@@ -13,11 +13,13 @@ import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiPlacementsControllerFac
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiStateFactory
 import dev.cyrzan.skeleton.core.sdui.impl.data.DefaultSduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.killswitch.PrefsSduiKillSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.ActionMapper
 import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.SduiRemoteDataSource
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiKillSwitch
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
+import dev.cyrzan.skeleton.core.sdui.impl.ui.action.SduiActionRuntime
 import java.util.Locale
 import javax.inject.Singleton
 
@@ -50,11 +52,14 @@ internal interface SduiModule {
 
         @Provides
         @Singleton
-        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(imageHosts = bindings.imageHosts)
+        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(
+            imageHosts = bindings.imageHosts,
+            actionMapper = ActionMapper(webViewHosts = bindings.webViewHosts),
+        )
 
         @Provides
-        fun provideStateFactory(): SduiStateFactory = SduiStateFactory { placements ->
-            SduiUiState(placements.mapValues { (_, placement) -> placement.sections })
+        fun provideStateFactory(runtime: SduiActionRuntime): SduiStateFactory = SduiStateFactory { placements ->
+            SduiUiState(placements.mapValues { (_, placement) -> placement.sections }, runtime)
         }
     }
 }
