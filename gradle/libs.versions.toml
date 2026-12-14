@@ -17,6 +17,9 @@ androidxLifecycle = "2.11.0"
 androidxNavigation3 = "1.2.0"
 composeBom = "2026.09.00"
 
+# Images
+coil = "3.3.0"
+
 # DI
 hilt = "2.60.1"
 
@@ -50,6 +53,9 @@ androidx-compose-material-icons-core = { module = "androidx.compose.material:mat
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }

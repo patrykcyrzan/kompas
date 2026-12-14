@@ -15,7 +15,11 @@ internal class SduiUiState(
 
     override fun blocks(placementId: String): List<SduiBlock> = sections[placementId].orEmpty()
 
-    /** Components come with SDUI-9; until then the blocks are listed but draw nothing. */
+    /** Actions are wired with SDUI-10; until then a tap does nothing. */
     @Composable
-    override fun Render(block: SduiBlock, modifier: Modifier) = Unit
+    override fun Render(block: SduiBlock, modifier: Modifier) {
+        // Blocks handed out by this state are always sections; anything else is not ours to draw.
+        val section = block as? SduiSectionUi ?: return
+        SduiSectionRenderer(section = section, onAction = {}, modifier = modifier)
+    }
 }
