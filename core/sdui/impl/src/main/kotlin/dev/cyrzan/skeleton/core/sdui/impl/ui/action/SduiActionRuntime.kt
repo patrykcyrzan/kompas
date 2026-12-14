@@ -8,13 +8,15 @@ import androidx.compose.ui.platform.LocalContext
 import dev.cyrzan.skeleton.core.analytics.Analytics
 import dev.cyrzan.skeleton.core.navigation.LocalNavigator
 import dev.cyrzan.skeleton.core.sdui.impl.SduiHostBindings
+import dev.cyrzan.skeleton.core.sdui.impl.analytics.SduiTracker
 import dev.cyrzan.skeleton.core.webview.openExternally
 import javax.inject.Inject
 
-/** Singletons the dispatcher needs; the screen-bound parts (navigator, context) come from composition. */
+/** Singletons the rendered blocks need; the screen-bound parts (navigator, context) come from composition. */
 internal class SduiActionRuntime @Inject constructor(
     val bindings: SduiHostBindings,
     val analytics: Analytics,
+    val tracker: SduiTracker,
 ) {
 
     fun onIssue(issue: ActionIssue) {
