@@ -35,6 +35,8 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.analytics)
     implementation(projects.core.startup)
+    // The SDUI engine; features only see :core:sdui:api.
+    implementation(projects.core.sdui.impl)
 
     // Tab roots and the deep link hierarchy (which tab a screen belongs to) are app-level decisions.
     implementation(projects.feature.home.api)
