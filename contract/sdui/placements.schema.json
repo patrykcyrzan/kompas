@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://api.kompas.example.com/schemas/sdui/placements.schema.json",
+  "title": "SDUI placements response (GET /v1/sdui/placements), X-SDUI-Version 1",
+  "description": "Changes must be additive: new optional fields only. A breaking change needs a new component type (e.g. hero_banner_v2).",
+  "type": "object",
+  "required": ["schemaVersion", "placements"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "analytics": { "$ref": "#/$defs/screenAnalytics" },
+    "placements": {
+      "type": "object",
+      "description": "Placement id -> sections. An empty list hides the slot.",
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 50,
+        "items": { "$ref": "#/$defs/section" }
+      }
+    }
+  },
+  "$defs": {
+    "screenAnalytics": {
+      "type": "object",
+      "properties": {
+        "experiments": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": ["id", "type", "data"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Stable and unique within the placement – never a random value per request." },
+        "type": { "enum": ["hero_banner", "info_card", "shortcut_row"] },
+        "analytics": {
+          "type": "object",
+          "properties": { "impressionId": { "type": "string", "maxLength": 128 } }
+        },
+        "data": { "type": "object" },
+        "action": { "$ref": "#/$defs/action" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "hero_banner" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/heroBanner" } } } },
+        { "if": { "properties": { "type": { "const": "info_card" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/infoCard" } } } },
+        { "if": { "properties": { "type": { "const": "shortcut_row" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/shortcutRow" } } } }
+      ]
+    },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "heroBanner": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 300, "description": "Plain text. Rich text comes later as a new optional field `description`." },
+        "image": { "$ref": "#/$defs/image" },
+        "style": { "enum": ["primary", "surface", "accent", "warning"], "default": "surface" },
+        "ctaLabel": { "type": "string", "maxLength": 40, "description": "Shown only with a supported section action." }
+      }
+    },
+    "infoCard": {
+      "type": "object",
+      "required": ["title", "body"],
+      "properties": {
+        "severity": { "enum": ["info", "warning", "success"], "default": "info" },
+        "icon": { "$ref": "#/$defs/icon" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "shortcutRow": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "action"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 30 },
+              "icon": { "$ref": "#/$defs/icon" },
+              "badgeText": { "type": "string", "maxLength": 12 },
+              "action": { "$ref": "#/$defs/action" }
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://" },
+        "darkUrl": { "type": "string", "pattern": "^https://" },
+        "ratio": { "enum": ["wide_16_9", "banner_3_1", "square_1_1"], "default": "wide_16_9" },
+        "decorative": { "type": "boolean", "default": false },
+        "contentDescription": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "icon": {
+      "description": "Name of a design system icon. Unknown names are not drawn.",
+      "enum": ["info", "warning", "success", "star", "home", "search", "settings", "person", "phone", "email", "cart", "favorite", "notifications", "location", "lock", "share"]
+    },
+    "action": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "properties": { "type": { "const": "navigate" }, "deeplink": { "type": "string", "minLength": 1 } },
+          "required": ["deeplink"],
+          "description": "The target only – how it is presented (tab, push) is the app's decision."
+        },
+        {
+          "properties": { "type": { "const": "open_webview" }, "url": { "type": "string", "pattern": "^https://" }, "title": { "type": "string" } },
+          "required": ["url"]
+        },
+        {
+          "properties": { "type": { "const": "open_external" }, "url": { "type": "string", "pattern": "^(https://|tel:|mailto:)" } },
+          "required": ["url"]
+        },
+        {
+          "properties": {
+            "type": { "const": "track_event" },
+            "name": { "type": "string", "pattern": "^sdui_[a-z0-9_]{1,34}$" },
+            "params": { "type": "object", "maxProperties": 10, "additionalProperties": { "type": "string", "maxLength": 100 } }
+          },
+          "required": ["name"]
+        },
+        {
+          "properties": {
+            "type": { "const": "composite" },
+            "actions": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/action" } }
+          },
+          "required": ["actions"]
+        }
+      ]
+    }
+  }
+}

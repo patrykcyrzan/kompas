@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "newEnvelopeField": { "ignored": true },
+  "placements": {
+    "home_top_banner": [
+      {
+        "id": "sec_future_component",
+        "type": "video_carousel",
+        "data": { "videos": [] }
+      },
+      {
+        "id": "sec_banner_dead_action",
+        "type": "hero_banner",
+        "data": {
+          "title": "CTA must disappear",
+          "style": "neon_future_style",
+          "ctaLabel": "Do it",
+          "description": { "blocks": [] }
+        },
+        "action": { "type": "api_call", "endpoint": "/v1/coupons/claim" }
+      },
+      {
+        "id": "sec_card_unknown_enum",
+        "type": "info_card",
+        "data": {
+          "severity": "critical",
+          "icon": "rocket",
+          "title": "Falls back to info severity",
+          "body": "Unknown icon is not drawn."
+        }
+      },
+      {
+        "id": "sec_row_unknown_actions",
+        "type": "shortcut_row",
+        "data": {
+          "items": [
+            { "id": "dead", "label": "Dead", "action": { "type": "dismiss_section", "sectionId": "x" } },
+            { "id": "alive", "label": "Alive", "action": { "type": "navigate", "deeplink": "myapp://settings" } }
+          ]
+        }
+      }
+    ]
+  }
+}
