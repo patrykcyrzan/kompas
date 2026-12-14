@@ -1,5 +1,6 @@
 package dev.cyrzan.skeleton.app.config
 
+import dev.cyrzan.skeleton.core.sdui.impl.SduiConfig
 import dev.cyrzan.skeleton.feature.chat.api.ChatConfig
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -9,6 +10,7 @@ import kotlinx.serialization.Serializable
 internal data class AppConfigDto(
     @SerialName("min_app_version") val minAppVersion: String? = null,
     val chat: ChatConfigDto? = null,
+    val sdui: SduiConfigDto? = null,
 )
 
 /** Defaults = off: a field the backend does not send must never switch the chat on. */
@@ -24,4 +26,19 @@ internal fun ChatConfigDto.toChatConfig() = ChatConfig(
     enabled = enabled,
     channelId = channelId,
     welcomeMessage = welcomeMessage,
+)
+
+/**
+ * The SDUI kill switch. Unlike the chat, defaults = on: it only ever switches slots off when asked to
+ * (`"enabled": false` or a listed placement). Whether a slot has content at all is up to the SDUI backend.
+ */
+@Serializable
+internal data class SduiConfigDto(
+    val enabled: Boolean = true,
+    @SerialName("disabled_placements") val disabledPlacements: List<String> = emptyList(),
+)
+
+internal fun SduiConfigDto.toSduiConfig() = SduiConfig(
+    enabled = enabled,
+    disabledPlacements = disabledPlacements.toSet(),
 )

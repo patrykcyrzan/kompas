@@ -1,6 +1,7 @@
 package dev.cyrzan.skeleton.core.sdui.impl.controller
 
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
+import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiKillSwitch
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import javax.inject.Inject
 internal class SduiPlacementsControllerFactory @Inject constructor(
     private val repository: SduiRepository,
     private val stateFactory: SduiStateFactory,
+    private val killSwitch: SduiKillSwitch,
 ) : SduiPlacementsController.Factory {
 
     override fun create(scope: CoroutineScope, placementIds: List<String>): SduiPlacementsController =
@@ -16,6 +18,7 @@ internal class SduiPlacementsControllerFactory @Inject constructor(
             scope = scope,
             placementIds = placementIds.distinct(),
             repository = repository,
+            killSwitch = killSwitch.state,
             stateFactory = stateFactory,
             mappingDispatcher = Dispatchers.Default,
         )

@@ -4,10 +4,12 @@ import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsState
 import dev.cyrzan.skeleton.core.sdui.impl.data.DefaultSduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.FakeFetcher
 import dev.cyrzan.skeleton.core.sdui.impl.domain.FailureReason
+import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiSwitch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -19,13 +21,14 @@ class DefaultSduiPlacementsControllerTest {
     private var userId: String? = "user-1"
     private val repository = DefaultSduiRepository(fetcher, userId = { userId }, language = { "pl-PL" })
     private val ids = listOf("home_top_banner", "home_bottom_info")
+    private val killSwitch = MutableStateFlow(SduiSwitch())
 
     @Test
     fun `loads once and exposes blocks per placement`() = runTest {
         val controller = controller()
         assertSame(SduiPlacementsState.Empty, controller.state.value)
 
-        advanceUntilIdle()
+        runCurrent()
 
         val state = controller.state.value
         assertEquals(listOf("sec_hero_spring_2026", "sec_quick_actions"), state.blocks("home_top_banner").map { it.key })
@@ -36,9 +39,9 @@ class DefaultSduiPlacementsControllerTest {
     @Test
     fun `second screen with the same slots is served from the cache`() = runTest {
         controller()
-        advanceUntilIdle()
+        runCurrent()
         val second = controller()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(1, fetcher.calls)
         assertEquals(2, second.state.value.blocks("home_top_banner").size)
@@ -47,10 +50,10 @@ class DefaultSduiPlacementsControllerTest {
     @Test
     fun `refresh skips the cache`() = runTest {
         val controller = controller()
-        advanceUntilIdle()
+        runCurrent()
         fetcher.fixture = "unknown"
         controller.refresh()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(2, fetcher.calls)
         assertEquals(3, controller.state.value.blocks("home_top_banner").size)
@@ -60,35 +63,79 @@ class DefaultSduiPlacementsControllerTest {
     fun `failed first load leaves the slots empty`() = runTest {
         fetcher.failure = FailureReason.Timeout
         val controller = controller()
-        advanceUntilIdle()
+        runCurrent()
         assertSame(SduiPlacementsState.Empty, controller.state.value)
     }
 
     @Test
     fun `failed refresh keeps what is shown`() = runTest {
         val controller = controller()
-        advanceUntilIdle()
+        runCurrent()
         val shown = controller.state.value
         fetcher.failure = FailureReason.Network
         controller.refresh()
-        advanceUntilIdle()
+        runCurrent()
         assertSame(shown, controller.state.value)
     }
 
     @Test
     fun `after sign-out the cache is not used`() = runTest {
         controller()
-        advanceUntilIdle()
+        runCurrent()
         userId = null
         controller()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(2, fetcher.calls)
     }
 
-    private fun TestScope.controller(scope: CoroutineScope = this) = DefaultSduiPlacementsController(
+    @Test
+    fun `disabled SDUI requests nothing and shows nothing`() = runTest {
+        killSwitch.value = SduiSwitch(enabled = false)
+        val controller = controller()
+        runCurrent()
+        controller.refresh()
+        runCurrent()
+
+        assertEquals(0, fetcher.calls)
+        assertSame(SduiPlacementsState.Empty, controller.state.value)
+    }
+
+    @Test
+    fun `switching off collapses loaded slots at once`() = runTest {
+        val controller = controller()
+        runCurrent()
+        killSwitch.value = SduiSwitch(enabled = false)
+        runCurrent()
+        assertSame(SduiPlacementsState.Empty, controller.state.value)
+    }
+
+    @Test
+    fun `a disabled placement collapses alone`() = runTest {
+        killSwitch.value = SduiSwitch(disabledPlacements = setOf("home_top_banner"))
+        val controller = controller()
+        runCurrent()
+
+        assertEquals(emptyList<Any>(), controller.state.value.blocks("home_top_banner"))
+        assertEquals(1, controller.state.value.blocks("home_bottom_info").size)
+    }
+
+    @Test
+    fun `lifting the switch loads the slots`() = runTest {
+        killSwitch.value = SduiSwitch(enabled = false)
+        val controller = controller()
+        runCurrent()
+        killSwitch.value = SduiSwitch()
+        runCurrent()
+
+        assertEquals(1, fetcher.calls)
+        assertEquals(2, controller.state.value.blocks("home_top_banner").size)
+    }
+
+    private fun TestScope.controller(scope: CoroutineScope = backgroundScope) = DefaultSduiPlacementsController(
         scope = scope,
         placementIds = ids,
         repository = repository,
+        killSwitch = killSwitch,
         stateFactory = SduiStateFactory(::SectionsState),
         mappingDispatcher = StandardTestDispatcher(testScheduler),
     )
