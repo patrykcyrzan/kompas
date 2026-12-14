@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "placements": {
+    "home_top_banner": [
+      {
+        "id": "sec_missing_title",
+        "type": "hero_banner",
+        "data": { "subtitle": "No title – the whole section is dropped." }
+      },
+      {
+        "id": "sec_wrong_data_type",
+        "type": "info_card",
+        "data": "not an object"
+      },
+      {
+        "id": "sec_ok_banner",
+        "type": "hero_banner",
+        "data": { "title": "This one survives" },
+        "action": { "type": "navigate", "deeplink": "https://app.example.com/items/1" }
+      },
+      {
+        "id": "sec_row_with_bad_item",
+        "type": "shortcut_row",
+        "data": {
+          "items": [
+            { "id": "ok_1", "label": "Szukaj", "icon": "search", "action": { "type": "navigate", "deeplink": "myapp://search" } },
+            { "id": "bad_no_label", "icon": "star", "action": { "type": "navigate", "deeplink": "myapp://search" } },
+            { "id": "bad_label_type", "label": 42, "action": { "type": "navigate", "deeplink": "myapp://search" } },
+            { "id": "ok_2", "label": "Ustawienia", "icon": "settings", "action": { "type": "navigate", "deeplink": "myapp://settings" } }
+          ]
+        }
+      }
+    ],
+    "home_bottom_info": "not a list"
+  }
+}

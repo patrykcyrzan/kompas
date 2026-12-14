@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "placements": {
+    "home_top_banner": [
+      {
+        "id": "sec_hero",
+        "type": "hero_banner",
+        "data": { "title": "A client on schemaVersion 1 must not show this" }
+      }
+    ]
+  }
+}
