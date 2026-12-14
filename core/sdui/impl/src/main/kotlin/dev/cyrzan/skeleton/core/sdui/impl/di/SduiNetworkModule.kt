@@ -42,7 +42,8 @@ internal object SduiNetworkModule {
     @Provides
     fun provideSduiRemoteDataSource(service: SduiService): SduiRemoteDataSource =
         SduiRemoteDataSource(service, parsingDispatcher = Dispatchers.Default)
-
-    private fun Context.appVersion(): String =
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
 }
+
+internal fun Context.appVersion(): String =
+    packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+

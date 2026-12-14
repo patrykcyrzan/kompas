@@ -7,6 +7,7 @@ import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.ActionMapper
 import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.domain.FailureReason
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.SduiMonitor
 import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,12 +135,40 @@ class DefaultSduiPlacementsControllerTest {
         assertEquals(2, controller.state.value.blocks("home_top_banner").size)
     }
 
-    private fun TestScope.controller(scope: CoroutineScope = backgroundScope) = DefaultSduiPlacementsController(
+    @Test
+    fun `time to first content and failures go to monitoring`() = runTest {
+        val monitor = RecordingMonitor()
+        var now = 1_000L
+        fetcher.onFetch = { now += 250 }
+        controller(monitor = monitor, clock = { now })
+        runCurrent()
+        assertEquals(listOf(250L to false), monitor.firstContent)
+
+        fetcher.failure = FailureReason.Timeout
+        controller(monitor = monitor, clock = { now }).refresh()
+        runCurrent()
+        assertEquals(listOf<FailureReason>(FailureReason.Timeout), monitor.failures)
+    }
+
+    private class RecordingMonitor : SduiMonitor by SduiMonitor.None {
+        val firstContent = mutableListOf<Pair<Long, Boolean>>()
+        val failures = mutableListOf<FailureReason>()
+        override fun onFirstContent(durationMs: Long, fromCache: Boolean) { firstContent += durationMs to fromCache }
+        override fun onFetchFailed(reason: FailureReason) { failures += reason }
+    }
+
+    private fun TestScope.controller(
+        scope: CoroutineScope = backgroundScope,
+        monitor: SduiMonitor = SduiMonitor.None,
+        clock: () -> Long = { 0L },
+    ) = DefaultSduiPlacementsController(
         scope = scope,
         placementIds = ids,
         repository = repository,
         killSwitch = killSwitch,
         stateFactory = SduiStateFactory { placements, _ -> SduiUiState(placements.mapValues { (_, placement) -> placement.sections }, runtime = null) },
         mappingDispatcher = StandardTestDispatcher(testScheduler),
+        monitor = monitor,
+        clock = clock,
     )
 }
