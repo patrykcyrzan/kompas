@@ -20,13 +20,18 @@ internal sealed interface RemoteResult {
     data class Failure(val reason: FailureReason) : RemoteResult
 }
 
+/** One request for the given placements. Never throws (except cancellation). */
+internal fun interface PlacementsFetcher {
+    suspend fun fetch(placementIds: List<String>): RemoteResult
+}
+
 internal class SduiRemoteDataSource(
     private val service: SduiService,
     /** Parsing and mapping never run on the main thread. */
     private val parsingDispatcher: CoroutineDispatcher,
-) {
+) : PlacementsFetcher {
 
-    suspend fun fetch(placementIds: List<String>): RemoteResult = try {
+    override suspend fun fetch(placementIds: List<String>): RemoteResult = try {
         val body = service.placements(placementIds.joinToString(","))
         val text = withContext(parsingDispatcher) { body.readLimited() }
         if (text == null) {
