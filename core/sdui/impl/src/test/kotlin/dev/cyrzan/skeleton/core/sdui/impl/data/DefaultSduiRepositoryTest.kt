@@ -1,5 +1,6 @@
 package dev.cyrzan.skeleton.core.sdui.impl.data
 
+import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.domain.FailureReason
 import dev.cyrzan.skeleton.core.sdui.impl.domain.PlacementsResult
 import kotlinx.coroutines.test.runTest
@@ -14,7 +15,7 @@ class DefaultSduiRepositoryTest {
     private val fetcher = FakeFetcher()
     private var userId: String? = "user-1"
     private var language = "pl-PL"
-    private val repository = DefaultSduiRepository(fetcher, userId = { userId }, language = { language })
+    private val repository = DefaultSduiRepository(fetcher, SduiMapper(imageHosts = setOf("picsum.photos")), userId = { userId }, language = { language })
 
     private val ids = listOf("home_top_banner", "home_bottom_info")
 

@@ -1,12 +1,11 @@
 package dev.cyrzan.skeleton.core.sdui.impl.data
 
-import dev.cyrzan.skeleton.core.sdui.impl.data.contract.SectionDto
+import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.PlacementsFetcher
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.RemoteResult
 import dev.cyrzan.skeleton.core.sdui.impl.domain.Placement
 import dev.cyrzan.skeleton.core.sdui.impl.domain.PlacementsResult
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiRepository
-import dev.cyrzan.skeleton.core.sdui.impl.domain.model.Section
 
 /**
  * Placements with a light in-memory cache for the life of the process: coming back to a screen shows
@@ -21,6 +20,8 @@ import dev.cyrzan.skeleton.core.sdui.impl.domain.model.Section
  */
 internal class DefaultSduiRepository(
     private val fetcher: PlacementsFetcher,
+    /** DTO -> domain, once per response: the cache keeps domain models. */
+    private val mapper: SduiMapper,
     private val userId: () -> String?,
     private val language: () -> String,
 ) : SduiRepository {
@@ -41,9 +42,11 @@ internal class DefaultSduiRepository(
             is RemoteResult.Failure -> PlacementsResult.Failed(result.reason)
             is RemoteResult.Success -> {
                 val response = result.response
-                val placements = placementIds.associateWith { id ->
-                    Placement(sections = response.placements[id].orEmpty().map(::PendingSection), experiments = response.experiments)
-                }
+                val mapped = mapper.map(
+                    sections = placementIds.associateWith { id -> response.placements[id].orEmpty() },
+                    experiments = response.experiments,
+                )
+                val placements = mapped.placements
                 synchronized(lock) {
                     dropCacheOfOtherUser()
                     // The user changed while the request was running: the response belongs to the previous one.
@@ -67,13 +70,4 @@ internal class DefaultSduiRepository(
     private fun key(placementId: String) = CacheKey(placementId, cacheOwner, language())
 
     private data class CacheKey(val placementId: String, val userId: String?, val language: String)
-}
-
-/**
- * A parsed section without its component model yet: the DTO → domain mapper comes with SDUI-8.
- * Lives in data/, so the domain never sees a DTO.
- */
-internal class PendingSection(dto: SectionDto) : Section {
-    override val id: String = dto.id
-    override val type: String = dto.type
 }

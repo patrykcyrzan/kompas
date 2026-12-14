@@ -8,14 +8,16 @@ import dagger.hilt.components.SingletonComponent
 import dev.cyrzan.skeleton.core.data.repository.SessionRepository
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import dev.cyrzan.skeleton.core.sdui.impl.SduiConfigurator
+import dev.cyrzan.skeleton.core.sdui.impl.SduiHostBindings
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiPlacementsControllerFactory
 import dev.cyrzan.skeleton.core.sdui.impl.controller.SduiStateFactory
-import dev.cyrzan.skeleton.core.sdui.impl.controller.SectionsState
 import dev.cyrzan.skeleton.core.sdui.impl.data.DefaultSduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.killswitch.PrefsSduiKillSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.SduiRemoteDataSource
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiKillSwitch
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiRepository
+import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
 import java.util.Locale
 import javax.inject.Singleton
 
@@ -38,14 +40,21 @@ internal interface SduiModule {
 
         @Provides
         @Singleton
-        fun provideSduiRepository(remote: SduiRemoteDataSource, session: SessionRepository): SduiRepository =
+        fun provideSduiRepository(remote: SduiRemoteDataSource, session: SessionRepository, mapper: SduiMapper): SduiRepository =
             DefaultSduiRepository(
                 fetcher = remote,
+                mapper = mapper,
                 userId = { session.userId.value },
                 language = { Locale.getDefault().toLanguageTag() },
             )
 
         @Provides
-        fun provideStateFactory(): SduiStateFactory = SduiStateFactory(::SectionsState)
+        @Singleton
+        fun provideMapper(bindings: SduiHostBindings): SduiMapper = SduiMapper(imageHosts = bindings.imageHosts)
+
+        @Provides
+        fun provideStateFactory(): SduiStateFactory = SduiStateFactory { placements ->
+            SduiUiState(placements.mapValues { (_, placement) -> placement.sections })
+        }
     }
 }

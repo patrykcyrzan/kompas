@@ -3,8 +3,10 @@ package dev.cyrzan.skeleton.core.sdui.impl.controller
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsState
 import dev.cyrzan.skeleton.core.sdui.impl.data.DefaultSduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.FakeFetcher
+import dev.cyrzan.skeleton.core.sdui.impl.data.mapper.SduiMapper
 import dev.cyrzan.skeleton.core.sdui.impl.domain.FailureReason
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.ui.SduiUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,7 +21,7 @@ class DefaultSduiPlacementsControllerTest {
 
     private val fetcher = FakeFetcher()
     private var userId: String? = "user-1"
-    private val repository = DefaultSduiRepository(fetcher, userId = { userId }, language = { "pl-PL" })
+    private val repository = DefaultSduiRepository(fetcher, SduiMapper(imageHosts = setOf("picsum.photos")), userId = { userId }, language = { "pl-PL" })
     private val ids = listOf("home_top_banner", "home_bottom_info")
     private val killSwitch = MutableStateFlow(SduiSwitch())
 
@@ -136,7 +138,7 @@ class DefaultSduiPlacementsControllerTest {
         placementIds = ids,
         repository = repository,
         killSwitch = killSwitch,
-        stateFactory = SduiStateFactory(::SectionsState),
+        stateFactory = SduiStateFactory { placements -> SduiUiState(placements.mapValues { (_, placement) -> placement.sections }) },
         mappingDispatcher = StandardTestDispatcher(testScheduler),
     )
 }
