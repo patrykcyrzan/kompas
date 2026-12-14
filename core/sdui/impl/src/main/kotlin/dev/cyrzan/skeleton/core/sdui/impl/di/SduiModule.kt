@@ -3,8 +3,12 @@ package dev.cyrzan.skeleton.core.sdui.impl.di
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import android.content.Context
+import android.util.Log
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.cyrzan.skeleton.core.analytics.Analytics
 import dev.cyrzan.skeleton.core.data.repository.SessionRepository
 import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import dev.cyrzan.skeleton.core.sdui.impl.SduiConfigurator
@@ -19,6 +23,8 @@ import dev.cyrzan.skeleton.core.sdui.impl.data.SduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.SduiRemoteDataSource
 import dev.cyrzan.skeleton.core.sdui.impl.killswitch.PrefsSduiKillSwitch
 import dev.cyrzan.skeleton.core.sdui.impl.killswitch.SduiKillSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.AnalyticsSduiMonitor
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.SduiMonitor
 import java.util.Locale
 import javax.inject.Singleton
 
@@ -41,11 +47,17 @@ internal interface SduiModule {
 
         @Provides
         @Singleton
-        fun provideSduiRepository(remote: SduiRemoteDataSource, session: SessionRepository): SduiRepository =
+        fun provideMonitor(@ApplicationContext context: Context, analytics: Analytics): SduiMonitor =
+            AnalyticsSduiMonitor(analytics = analytics, appVersion = context.appVersion(), log = { Log.w("Sdui", it) })
+
+        @Provides
+        @Singleton
+        fun provideSduiRepository(remote: SduiRemoteDataSource, session: SessionRepository, monitor: SduiMonitor): SduiRepository =
             SduiRepository(
                 fetcher = remote,
                 userId = { session.userId.value },
                 language = { Locale.getDefault().toLanguageTag() },
+                monitor = monitor,
             )
 
         @Provides
@@ -56,9 +68,11 @@ internal interface SduiModule {
         )
 
         @Provides
-        fun provideStateFactory(mapper: SduiMapper, runtime: SduiActionRuntime): SduiStateFactory =
+        fun provideStateFactory(mapper: SduiMapper, runtime: SduiActionRuntime, monitor: SduiMonitor): SduiStateFactory =
             SduiStateFactory { placements, impressions ->
-                SduiUiState(mapper.map(placements).sections, runtime, impressions)
+                val mapped = mapper.map(placements)
+                monitor.onMapperIssues(mapped.issues)
+                SduiUiState(mapped.sections, runtime, impressions)
             }
     }
 }

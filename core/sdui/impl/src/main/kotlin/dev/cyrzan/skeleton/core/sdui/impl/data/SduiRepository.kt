@@ -4,6 +4,7 @@ import dev.cyrzan.skeleton.core.sdui.impl.contract.SectionDto
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.FailureReason
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.PlacementsFetcher
 import dev.cyrzan.skeleton.core.sdui.impl.data.remote.RemoteResult
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.SduiMonitor
 
 /** What one placement shows, with the experiments of the response it came from (for analytics). */
 internal data class Placement(
@@ -32,6 +33,7 @@ internal class SduiRepository(
     private val fetcher: PlacementsFetcher,
     private val userId: () -> String?,
     private val language: () -> String,
+    private val monitor: SduiMonitor = SduiMonitor.None,
 ) {
 
     private val lock = Any()
@@ -51,6 +53,7 @@ internal class SduiRepository(
             is RemoteResult.Failure -> PlacementsResult.Failed(result.reason)
             is RemoteResult.Success -> {
                 val response = result.response
+                monitor.onParseIssues(response.issues)
                 val placements = placementIds.associateWith { id ->
                     Placement(sections = response.placements[id].orEmpty(), experiments = response.experiments)
                 }

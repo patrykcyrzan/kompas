@@ -7,6 +7,7 @@ import dev.cyrzan.skeleton.core.sdui.impl.data.Placement
 import dev.cyrzan.skeleton.core.sdui.impl.data.PlacementsResult
 import dev.cyrzan.skeleton.core.sdui.impl.data.SduiRepository
 import dev.cyrzan.skeleton.core.sdui.impl.killswitch.SduiSwitch
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.SduiMonitor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,6 +38,9 @@ internal class DefaultSduiPlacementsController(
     private val killSwitch: StateFlow<SduiSwitch>,
     private val stateFactory: SduiStateFactory,
     private val mappingDispatcher: CoroutineDispatcher,
+    private val monitor: SduiMonitor = SduiMonitor.None,
+    /** Monotonic milliseconds, for time to first content. */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : SduiPlacementsController {
 
     private val mutableState = MutableStateFlow(SduiPlacementsState.Empty)
@@ -46,6 +50,8 @@ internal class DefaultSduiPlacementsController(
     private val loaded = MutableStateFlow<Map<String, Placement>?>(null)
     private var loadJob: Job? = null
     private val impressions = ImpressionLog()
+    private val createdAt = clock()
+    private var firstContentReported = false
 
     init {
         scope.launch {
@@ -56,7 +62,10 @@ internal class DefaultSduiPlacementsController(
         scope.launch {
             killSwitch.map { switch -> placementIds.any(switch::allows) }
                 .distinctUntilChanged()
-                .collect { anyAllowed -> if (anyAllowed && loaded.value == null) load(force = false) }
+                .collect { anyAllowed ->
+                    // Not over a load already running (e.g. a refresh() called right after creation).
+                    if (anyAllowed && loaded.value == null && loadJob?.isActive != true) load(force = false)
+                }
         }
     }
 
@@ -69,9 +78,15 @@ internal class DefaultSduiPlacementsController(
         loadJob = scope.launch {
             val result = (if (force) null else repository.cached(placementIds)) ?: repository.fetch(placementIds)
             when (result) {
-                is PlacementsResult.Loaded -> loaded.value = result.placements
+                is PlacementsResult.Loaded -> {
+                    if (!firstContentReported) {
+                        firstContentReported = true
+                        monitor.onFirstContent(durationMs = clock() - createdAt, fromCache = result.fromCache)
+                    }
+                    loaded.value = result.placements
+                }
                 // A failed first load stays `null` = empty slots; a failed refresh keeps what is loaded.
-                is PlacementsResult.Failed -> Unit
+                is PlacementsResult.Failed -> monitor.onFetchFailed(result.reason)
             }
         }
     }

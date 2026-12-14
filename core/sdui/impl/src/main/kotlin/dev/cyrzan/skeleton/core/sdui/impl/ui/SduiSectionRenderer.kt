@@ -46,11 +46,12 @@ internal fun SduiSectionRenderer(
     section: SduiSectionUi,
     onAction: (SduiAction, itemId: String?) -> Unit,
     modifier: Modifier = Modifier,
+    onImageError: () -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val content = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()
         when (section) {
-            is HeroBannerUi -> HeroBannerSection(section, onAction, content.padding(horizontal = 16.dp, vertical = 8.dp))
+            is HeroBannerUi -> HeroBannerSection(section, onAction, onImageError, content.padding(horizontal = 16.dp, vertical = 8.dp))
             is InfoCardUi -> InfoCardSection(section, onAction, content.padding(horizontal = 16.dp, vertical = 8.dp))
             is ShortcutRowUi -> ShortcutRowSection(section, onAction, content.padding(vertical = 8.dp))
         }
@@ -58,14 +59,19 @@ internal fun SduiSectionRenderer(
 }
 
 @Composable
-private fun HeroBannerSection(section: HeroBannerUi, onAction: (SduiAction, itemId: String?) -> Unit, modifier: Modifier) {
+private fun HeroBannerSection(
+    section: HeroBannerUi,
+    onAction: (SduiAction, itemId: String?) -> Unit,
+    onImageError: () -> Unit,
+    modifier: Modifier,
+) {
     val action = section.action
     DsHeroBanner(
         title = section.title,
         subtitle = section.subtitle,
         style = section.style.toDs(),
         imageRatio = section.image?.ratio?.toDs() ?: DsImageRatio.Wide16x9,
-        image = section.image?.let { image -> { imageModifier -> SduiImage(image, imageModifier) } },
+        image = section.image?.let { image -> { imageModifier -> SduiImage(image, onImageError, imageModifier) } },
         ctaLabel = section.ctaLabel,
         onClick = action?.let { { onAction(it, null) } },
         modifier = modifier,
@@ -107,7 +113,7 @@ private fun ShortcutRowSection(section: ShortcutRowUi, onAction: (SduiAction, it
  * the banner's texts and CTA keep working without the picture.
  */
 @Composable
-private fun SduiImage(image: ImageUi, modifier: Modifier) {
+private fun SduiImage(image: ImageUi, onError: () -> Unit, modifier: Modifier) {
     val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
     // The app's theme, not isSystemInDarkTheme(): the app may override the system setting.
     val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -117,6 +123,7 @@ private fun SduiImage(image: ImageUi, modifier: Modifier) {
         contentScale = ContentScale.Crop,
         placeholder = placeholder,
         error = placeholder,
+        onError = { onError() },
         modifier = modifier,
     )
 }
