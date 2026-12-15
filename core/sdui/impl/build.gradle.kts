@@ -27,3 +27,14 @@ dependencies {
 
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// Files the unit tests read (SduiArchitectureTest) – handed over by Gradle, so tests never guess
+// the working directory or walk the tree with "../". Declared as inputs: tests rerun when they change.
+val sduiApiBuildFile = rootProject.file("core/sdui/api/build.gradle.kts")
+val sduiMainSources = file("src/main/kotlin/dev/cyrzan/skeleton/core/sdui/impl")
+tasks.withType<Test>().configureEach {
+    inputs.file(sduiApiBuildFile).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sdui.implBuildFile", file("build.gradle.kts").path)
+    systemProperty("sdui.implSources", sduiMainSources.path)
+    systemProperty("sdui.apiBuildFile", sduiApiBuildFile.path)
+}
