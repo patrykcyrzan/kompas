@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.chuckerteam.chucker.api.Chucker
 import dagger.hilt.android.AndroidEntryPoint
+import android.content.Intent
 import dev.cyrzan.skeleton.core.designsystem.theme.SkeletonTheme
+import dev.cyrzan.skeleton.core.sdui.impl.debug.SduiDebugActivity
 import javax.inject.Inject
 
 /**
@@ -69,6 +71,11 @@ internal class DebugMenuActivity : ComponentActivity() {
 
                         Button(onClick = { startActivity(Chucker.getLaunchIntent(this@DebugMenuActivity)) }) {
                             Text("Open Chucker")
+                        }
+
+                        // Golden fixtures through the real parser, mapper and components.
+                        Button(onClick = { startActivity(Intent(this@DebugMenuActivity, SduiDebugActivity::class.java)) }) {
+                            Text("SDUI preview")
                         }
                     }
                 }
