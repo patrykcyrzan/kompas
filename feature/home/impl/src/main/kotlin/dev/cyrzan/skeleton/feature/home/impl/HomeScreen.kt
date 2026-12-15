@@ -31,6 +31,8 @@ import dev.cyrzan.skeleton.core.designsystem.theme.SkeletonTheme
 import dev.cyrzan.skeleton.core.model.Item
 import dev.cyrzan.skeleton.core.model.ItemId
 import dev.cyrzan.skeleton.core.model.Promo
+import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsState
+import dev.cyrzan.skeleton.core.sdui.api.sduiSlotItems
 import dev.cyrzan.skeleton.feature.chat.api.LocalChatButton
 
 @Composable
@@ -42,8 +44,10 @@ internal fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sduiState by viewModel.sduiPlacements.state.collectAsStateWithLifecycle()
     HomeScreen(
         uiState = uiState,
+        sduiState = sduiState,
         onItemClick = onItemClick,
         onPromoClick = onPromoClick,
         onSearchClick = onSearchClick,
@@ -55,6 +59,7 @@ internal fun HomeRoute(
 @Composable
 internal fun HomeScreen(
     uiState: HomeUiState,
+    sduiState: SduiPlacementsState,
     onItemClick: (Item) -> Unit,
     onPromoClick: (Promo) -> Unit,
     onSearchClick: () -> Unit,
@@ -87,6 +92,8 @@ internal fun HomeScreen(
                 is HomeUiState.Success -> LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
                 ) {
+                    // Server-driven slots: no knowledge of their components or actions here. Empty = 0 dp.
+                    sduiSlotItems(sduiState, placementId = HomeSlots.TOP_BANNER)
                     uiState.promo?.let { promo ->
                         item(key = "promo") {
                             ListItem(
@@ -107,6 +114,7 @@ internal fun HomeScreen(
                         )
                         HorizontalDivider()
                     }
+                    sduiSlotItems(sduiState, placementId = HomeSlots.BOTTOM_INFO)
                 }
             }
         }
@@ -123,6 +131,7 @@ private fun HomeScreenPreview() {
                 listOf(Item(ItemId("1"), "Item #1", "Description"), Item(ItemId("2"), "Item #2", "Description")),
                 Promo("Featured: Item #7", "https://app.example.com/items/7"),
             ),
+            sduiState = SduiPlacementsState.Empty,
             onItemClick = {},
             onPromoClick = {},
             onSearchClick = {},

@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.cyrzan.skeleton.core.data.repository.ItemsRepository
 import dev.cyrzan.skeleton.core.model.Item
 import dev.cyrzan.skeleton.core.model.Promo
+import dev.cyrzan.skeleton.core.sdui.api.SduiPlacementsController
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,7 +16,14 @@ import javax.inject.Inject
 @HiltViewModel
 internal class HomeViewModel @Inject constructor(
     itemsRepository: ItemsRepository,
+    sduiPlacementsFactory: SduiPlacementsController.Factory,
 ) : ViewModel() {
+
+    /** Every server-driven slot of Home, declared up front: one request for all of them. */
+    val sduiPlacements: SduiPlacementsController = sduiPlacementsFactory.create(
+        scope = viewModelScope,
+        placementIds = listOf(HomeSlots.TOP_BANNER, HomeSlots.BOTTOM_INFO),
+    )
 
     val uiState: StateFlow<HomeUiState> = combine(
         itemsRepository.observeItems(),
@@ -26,6 +34,12 @@ internal class HomeViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = HomeUiState.Loading,
         )
+}
+
+/** Placement ids of Home – a contract with the SDUI backend. */
+internal object HomeSlots {
+    const val TOP_BANNER = "home_top_banner"
+    const val BOTTOM_INFO = "home_bottom_info"
 }
 
 internal sealed interface HomeUiState {

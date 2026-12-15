@@ -12,4 +12,6 @@ dependencies {
     implementation(projects.feature.chat.api)
 
     implementation(projects.core.data)
+    // Server-driven slots on Home. Only the opaque api – components and actions live in :core:sdui:impl.
+    implementation(projects.core.sdui.api)
 }
