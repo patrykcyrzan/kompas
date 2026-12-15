@@ -10,6 +10,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+android {
+    sourceSets {
+        // The golden fixtures (contract/sdui/fixtures) as assets of the debug build – previewed by SduiDebugActivity.
+        getByName("debug").assets.srcDir(rootProject.file("contract/sdui/fixtures"))
+    }
+}
+
 dependencies {
     api(projects.core.sdui.api)
     // NavKey in the bindings :app provides (SduiHostBindings).
@@ -24,6 +31,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // SduiDebugActivity (src/debug).
+    debugImplementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     // Banner images. Network over OkHttp (registered by the artifact itself).
     implementation(libs.coil.compose)
