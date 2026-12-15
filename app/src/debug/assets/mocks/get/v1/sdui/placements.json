@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "analytics": {
+    "experiments": ["exp_home_banner:variant_b"]
+  },
+  "placements": {
+    "home_top_banner": [
+      {
+        "id": "sec_hero_spring_2026",
+        "type": "hero_banner",
+        "analytics": { "impressionId": "banner_spring_2026" },
+        "data": {
+          "title": "Nowa oferta sezonowa",
+          "subtitle": "Zyskaj 10% rabatu na pierwsze zamówienie.",
+          "image": {
+            "url": "https://picsum.photos/id/1043/1280/720",
+            "darkUrl": "https://picsum.photos/id/1048/1280/720",
+            "ratio": "wide_16_9",
+            "decorative": false,
+            "contentDescription": "Grafika promocyjna oferty sezonowej"
+          },
+          "style": "accent",
+          "ctaLabel": "Zobacz ofertę"
+        },
+        "action": {
+          "type": "composite",
+          "actions": [
+            { "type": "track_event", "name": "sdui_spring_offer_opened", "params": { "campaign": "spring_2026" } },
+            { "type": "navigate", "deeplink": "https://app.example.com/items/7" }
+          ]
+        }
+      },
+      {
+        "id": "sec_quick_actions",
+        "type": "shortcut_row",
+        "data": {
+          "items": [
+            {
+              "id": "qa_search",
+              "label": "Szukaj",
+              "icon": "search",
+              "action": { "type": "navigate", "deeplink": "myapp://search?q=promo" }
+            },
+            {
+              "id": "qa_orders",
+              "label": "Zamówienia",
+              "icon": "cart",
+              "badgeText": "Nowość",
+              "action": { "type": "navigate", "deeplink": "https://app.example.com/orders" }
+            },
+            {
+              "id": "qa_help",
+              "label": "Pomoc",
+              "icon": "info",
+              "action": { "type": "open_webview", "url": "https://example.com/help", "title": "Pomoc" }
+            },
+            {
+              "id": "qa_call",
+              "label": "Zadzwoń",
+              "icon": "phone",
+              "action": { "type": "open_external", "url": "tel:+48123456789" }
+            }
+          ]
+        }
+      }
+    ],
+    "home_bottom_info": [
+      {
+        "id": "sec_maintenance_notice",
+        "type": "info_card",
+        "analytics": { "impressionId": "notice_maintenance_2026_12" },
+        "data": {
+          "severity": "warning",
+          "icon": "warning",
+          "title": "Przerwa techniczna",
+          "body": "W niedzielę w godz. 02:00–04:00 płatności będą niedostępne."
+        },
+        "action": { "type": "open_external", "url": "https://example.com/status" }
+      }
+    ],
+    "profile_top": []
+  }
+}

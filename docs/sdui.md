@@ -91,3 +91,22 @@ Silnik SDUI raportuje przez **anonimowy tier analityki** (bez zgody, same liczni
 | Nieznane typy | `count(sdui_health, kind = unknown_component) group by detail` | nowy `detail` na najnowszej wersji aplikacji |
 | Cache hit ratio | `count(sdui_ttfc, from_cache = true) / count(sdui_ttfc)` | – |
 | TTFC | `p50 / p90(sdui_ttfc.duration_ms, from_cache = false)` | p90 > 2500 ms |
+
+## 5. Slot SDUI w ekranie feature'a
+
+Przykład: Home (`feature/home/impl`) – `home_top_banner` nad listą, `home_bottom_info` pod nią.
+
+1. `build.gradle.kts` – jedyna nowa zależność: `implementation(projects.core.sdui.api)`.
+2. ViewModel – wszystkie sloty ekranu z góry (jeden request):
+   ```kotlin
+   val sduiPlacements = sduiPlacementsFactory.create(viewModelScope, listOf("home_top_banner", "home_bottom_info"))
+   ```
+   Przy pull-to-refresh ekranu: `sduiPlacements.refresh()`.
+3. Ekran – `sduiSlotItems(sduiState, placementId)` w `LazyColumn` albo `SduiSlot(sduiState, placementId)` w `Column`. W `@Preview`: `SduiPlacementsState.Empty`.
+
+Ekran nie zna komponentów ani akcji; bloki nawigują przez `LocalNavigator` aplikacji. Nowy placement trzeba uzgodnić z BFF (id to kontrakt).
+
+### Podgląd lokalnie
+
+- **Skeleton Debug → Mock API** – `GET /v1/sdui/placements` odpowiada `mocks/get/v1/sdui/placements.json` (kopia `valid.json`); `placements.500.json` / `.401.json` = zwinięte sloty.
+- **Skeleton Debug → SDUI preview** – wszystkie złote fixture'y z listą odrzuconych elementów.
