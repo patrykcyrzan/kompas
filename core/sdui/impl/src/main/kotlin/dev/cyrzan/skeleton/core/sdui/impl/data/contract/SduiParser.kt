@@ -95,16 +95,17 @@ internal object SduiParser {
             issues += ParseIssue.MalformedSection(placementId, index, type)
             return null
         }
+        val componentType = ComponentType.fromWire(type)
+        if (componentType == null) {
+            issues += ParseIssue.UnknownComponent(placementId, type)
+            return null
+        }
         val dataElement = section["data"]
         val data = try {
-            when (type) {
-                HERO_BANNER -> SduiJson.decodeFromJsonElement<HeroBannerDataDto>(dataElement.requireObject())
-                INFO_CARD -> SduiJson.decodeFromJsonElement<InfoCardDataDto>(dataElement.requireObject())
-                SHORTCUT_ROW -> parseShortcutRow(placementId, id, dataElement.requireObject(), issues)
-                else -> {
-                    issues += ParseIssue.UnknownComponent(placementId, type)
-                    return null
-                }
+            when (componentType) {
+                ComponentType.HeroBanner -> SduiJson.decodeFromJsonElement<HeroBannerDataDto>(dataElement.requireObject())
+                ComponentType.InfoCard -> SduiJson.decodeFromJsonElement<InfoCardDataDto>(dataElement.requireObject())
+                ComponentType.ShortcutRow -> parseShortcutRow(placementId, id, dataElement.requireObject(), issues)
             }
         } catch (e: IllegalArgumentException) {
             // SerializationException is an IllegalArgumentException, and so is requireObject()'s.
@@ -150,20 +151,20 @@ internal object SduiParser {
         val action = element as? JsonObject
             ?: return ActionDto.Unknown(null).also { issues += ParseIssue.UnknownAction(null) }
         val type = action.string("type")
-        val parsed = when (type) {
-            "navigate" -> action.string("deeplink")?.let(ActionDto::Navigate)
-            "open_webview" -> action.string("url")?.let { ActionDto.OpenWebView(url = it, title = action.string("title")) }
-            "open_external" -> action.string("url")?.let(ActionDto::OpenExternal)
-            "track_event" -> action.string("name")?.let { name ->
+        val parsed = when (ActionType.fromWire(type)) {
+            ActionType.Navigate -> action.string("deeplink")?.let(ActionDto::Navigate)
+            ActionType.OpenWebView -> action.string("url")?.let { ActionDto.OpenWebView(url = it, title = action.string("title")) }
+            ActionType.OpenExternal -> action.string("url")?.let(ActionDto::OpenExternal)
+            ActionType.TrackEvent -> action.string("name")?.let { name ->
                 val params = (action["params"] as? JsonObject).orEmpty()
                     .mapNotNull { (key, value) -> (value as? JsonPrimitive)?.contentOrNull?.let { key to it } }
                     .toMap()
                 ActionDto.TrackEvent(name, params)
             }
-            "composite" -> (action["actions"] as? JsonArray)?.let { list ->
+            ActionType.Composite -> (action["actions"] as? JsonArray)?.let { list ->
                 ActionDto.Composite(list.map { parseAction(it, issues) })
             }
-            else -> null
+            null -> null
         }
         return parsed ?: ActionDto.Unknown(type).also { issues += ParseIssue.UnknownAction(type) }
     }
@@ -178,8 +179,4 @@ internal object SduiParser {
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-
-    const val HERO_BANNER = "hero_banner"
-    const val INFO_CARD = "info_card"
-    const val SHORTCUT_ROW = "shortcut_row"
 }
