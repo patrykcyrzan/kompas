@@ -121,7 +121,7 @@ class SduiParserTest {
     @Test
     fun `malformed known action becomes unknown`() {
         val issues = mutableListOf<ParseIssue>()
-        val action = SduiParser.parseAction(
+        val action = ActionParser.parse(
             SduiJson.parseToJsonElement("""{"type": "navigate"}"""),
             issues,
         )
