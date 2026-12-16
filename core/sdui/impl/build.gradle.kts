@@ -1,0 +1,40 @@
+// The SDUI engine: contract (DTO + parser), data (network, cache, kill switch), ui (mapper + renderer),
+// actions and Hilt wiring. Only :app depends on it – hosts see :core:sdui:api.
+//
+// Never depends on another feature's api: navigation goes through deep links (Navigator.openLink),
+// and what only the app knows (the web page key, trusted hosts) is bound by :app.
+plugins {
+    alias(libs.plugins.skeleton.android.library)
+    alias(libs.plugins.skeleton.android.compose)
+    alias(libs.plugins.skeleton.hilt)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+dependencies {
+    api(projects.core.sdui.api)
+    // NavKey in the bindings :app provides (SduiHostBindings).
+    api(projects.core.navigation)
+
+    implementation(projects.core.designsystem)
+    implementation(projects.core.network)
+    implementation(projects.core.analytics)
+    implementation(projects.core.data)
+    implementation(projects.core.webview)
+
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// Files the unit tests read (SduiArchitectureTest) – handed over by Gradle, so tests never guess
+// the working directory or walk the tree with "../". Declared as inputs: tests rerun when they change.
+val sduiApiBuildFile = rootProject.file("core/sdui/api/build.gradle.kts")
+val sduiMainSources = file("src/main/kotlin/dev/cyrzan/skeleton/core/sdui/impl")
+tasks.withType<Test>().configureEach {
+    inputs.file(sduiApiBuildFile).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sdui.implBuildFile", file("build.gradle.kts").path)
+    systemProperty("sdui.implSources", sduiMainSources.path)
+    systemProperty("sdui.apiBuildFile", sduiApiBuildFile.path)
+}

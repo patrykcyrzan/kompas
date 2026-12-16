@@ -12,6 +12,8 @@ include(":core:webview")
 include(":core:file")
 include(":core:analytics")
 include(":core:startup")
+include(":core:sdui:api")
+include(":core:sdui:impl")
 
 // Shared host of the feature sandboxes (:feature:x:sandbox) – never a dependency of :app.
 include(":sandbox")
