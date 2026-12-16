@@ -70,3 +70,24 @@ Kill switch to część `sdui` w odpowiedzi `GET /v1/config` (ten sam endpoint c
 - Ostatnia wartość jest zapisana na urządzeniu – wyłączenie przetrwa restart i brak sieci.
 - Odpowiedź configu **bez** części `sdui` niczego nie wyłącza; nieudany request configu niczego nie zmienia.
 - Samo „wyłączenie treści” (bez awarii klienta) robi BFF: pusta lista `[]` dla placementu.
+
+## 4. Monitoring
+
+Silnik SDUI raportuje przez **anonimowy tier analityki** (bez zgody, same liczniki – `AnonymousMetricsProvider`) i logcat (tag `Sdui`). W projekcie nie ma crash reportera; gdy dojdzie, non-fatale idą tam, gdzie dziś `log`.
+
+| Zdarzenie | Parametry | Kiedy |
+|---|---|---|
+| `sdui_ttfc` | `duration_ms`, `from_cache`, `app_version` | pierwsza treść ekranu hostującego |
+| `sdui_health` | `kind`, `detail`, `placement_id`, `app_version` | problem; treść (parse / mapper) raz na proces, sieć i akcje za każdym razem, błędy obrazków próbkowane 10% |
+
+`kind`: `fetch_timeout`, `fetch_network`, `fetch_unauthorized`, `fetch_http`, `response_too_large`, `parse_*`, `unknown_component`, `unknown_action`, `truncated`, `dropped_section`, `dropped_item`, `dropped_image`, `dead_cta`, `action_link_unsupported`, `action_link_blocked`, `action_external_failed`, `image_error`.
+
+### Zapytania na dashboard (per `app_version`, okno 24 h)
+
+| Metryka | Definicja | Alert |
+|---|---|---|
+| Odsetek nieudanych ładowań | `count(sdui_health, kind ~ fetch_* \| response_too_large \| parse_malformed_response \| parse_incompatible_schema) / (count(sdui_ttfc) + ta sama liczba)` | > 5% przez 30 min |
+| Błędy parsowania | `count(sdui_health, kind ~ parse_*)` | skok × 3 względem dnia poprzedniego |
+| Nieznane typy | `count(sdui_health, kind = unknown_component) group by detail` | nowy `detail` na najnowszej wersji aplikacji |
+| Cache hit ratio | `count(sdui_ttfc, from_cache = true) / count(sdui_ttfc)` | – |
+| TTFC | `p50 / p90(sdui_ttfc.duration_ms, from_cache = false)` | p90 > 2500 ms |

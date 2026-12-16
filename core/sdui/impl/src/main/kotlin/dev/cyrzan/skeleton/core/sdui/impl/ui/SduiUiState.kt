@@ -33,7 +33,7 @@ internal class SduiUiState(
         // Blocks handed out by this state are always sections; anything else is not ours to draw.
         val section = (block as? SectionBlock)?.section ?: return
         if (runtime == null) {
-            SduiSectionRenderer(section = section, onAction = { _, _ -> }, modifier = modifier)
+            SduiSectionRenderer(section = section, onAction = { _, _ -> }, onImageError = {}, modifier = modifier)
             return
         }
         val dispatcher = rememberActionDispatcher(runtime)
@@ -44,6 +44,7 @@ internal class SduiUiState(
                 runtime.tracker.click(section.analytics, section.id, itemId)
                 dispatcher.dispatch(action)
             },
+            onImageError = runtime.monitor::onImageError,
             modifier = modifier.trackImpression {
                 if (impressions.firstTime(impressionKey)) runtime.tracker.impression(section.analytics, section.id)
             },

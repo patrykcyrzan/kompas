@@ -6,6 +6,7 @@ import dev.cyrzan.skeleton.core.sdui.impl.data.remote.RemoteResult
 import dev.cyrzan.skeleton.core.sdui.impl.domain.Placement
 import dev.cyrzan.skeleton.core.sdui.impl.domain.PlacementsResult
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiRepository
+import dev.cyrzan.skeleton.core.sdui.impl.monitoring.SduiMonitor
 
 /**
  * Placements with a light in-memory cache for the life of the process: coming back to a screen shows
@@ -24,6 +25,7 @@ internal class DefaultSduiRepository(
     private val mapper: SduiMapper,
     private val userId: () -> String?,
     private val language: () -> String,
+    private val monitor: SduiMonitor = SduiMonitor.None,
 ) : SduiRepository {
 
     private val lock = Any()
@@ -42,10 +44,12 @@ internal class DefaultSduiRepository(
             is RemoteResult.Failure -> PlacementsResult.Failed(result.reason)
             is RemoteResult.Success -> {
                 val response = result.response
+                monitor.onParseIssues(response.issues)
                 val mapped = mapper.map(
                     sections = placementIds.associateWith { id -> response.placements[id].orEmpty() },
                     experiments = response.experiments,
                 )
+                monitor.onMapperIssues(mapped.issues)
                 val placements = mapped.placements
                 synchronized(lock) {
                     dropCacheOfOtherUser()
