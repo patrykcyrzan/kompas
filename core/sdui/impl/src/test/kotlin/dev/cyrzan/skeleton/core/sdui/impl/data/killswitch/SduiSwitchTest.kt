@@ -1,7 +1,6 @@
 package dev.cyrzan.skeleton.core.sdui.impl.data.killswitch
 
 import dev.cyrzan.skeleton.core.sdui.impl.SduiConfig
-import dev.cyrzan.skeleton.core.sdui.impl.data.killswitch.toSwitch
 import dev.cyrzan.skeleton.core.sdui.impl.domain.SduiSwitch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
