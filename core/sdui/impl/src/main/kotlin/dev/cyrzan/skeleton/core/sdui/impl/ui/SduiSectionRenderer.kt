@@ -39,12 +39,12 @@ private val MAX_CONTENT_WIDTH = 600.dp
  * Draws one section with a design system component. Exhaustive `when`: a new [Section] does not
  * compile until it has a component.
  *
- * @param onAction a tap on something with an action.
+ * @param onAction a tap on something with an action; the item id when it was a tile of a row.
  */
 @Composable
 internal fun SduiSectionRenderer(
     section: Section,
-    onAction: (SduiAction) -> Unit,
+    onAction: (SduiAction, itemId: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -58,7 +58,7 @@ internal fun SduiSectionRenderer(
 }
 
 @Composable
-private fun HeroBannerSection(section: HeroBanner, onAction: (SduiAction) -> Unit, modifier: Modifier) {
+private fun HeroBannerSection(section: HeroBanner, onAction: (SduiAction, itemId: String?) -> Unit, modifier: Modifier) {
     val action = section.action
     DsHeroBanner(
         title = section.title,
@@ -67,26 +67,26 @@ private fun HeroBannerSection(section: HeroBanner, onAction: (SduiAction) -> Uni
         imageRatio = section.image?.ratio?.toDs() ?: DsImageRatio.Wide16x9,
         image = section.image?.let { image -> { imageModifier -> SduiImage(image, imageModifier) } },
         ctaLabel = section.ctaLabel,
-        onClick = action?.let { { onAction(it) } },
+        onClick = action?.let { { onAction(it, null) } },
         modifier = modifier,
     )
 }
 
 @Composable
-private fun InfoCardSection(section: InfoCard, onAction: (SduiAction) -> Unit, modifier: Modifier) {
+private fun InfoCardSection(section: InfoCard, onAction: (SduiAction, itemId: String?) -> Unit, modifier: Modifier) {
     val action = section.action
     DsInfoCard(
         title = section.title,
         body = section.body,
         severity = section.severity.toDs(),
         icon = DsIcons.named(section.icon),
-        onClick = action?.let { { onAction(it) } },
+        onClick = action?.let { { onAction(it, null) } },
         modifier = modifier,
     )
 }
 
 @Composable
-private fun ShortcutRowSection(section: ShortcutRow, onAction: (SduiAction) -> Unit, modifier: Modifier) {
+private fun ShortcutRowSection(section: ShortcutRow, onAction: (SduiAction, itemId: String?) -> Unit, modifier: Modifier) {
     DsShortcutRow(
         items = section.items.map { item ->
             DsShortcut(
@@ -94,7 +94,7 @@ private fun ShortcutRowSection(section: ShortcutRow, onAction: (SduiAction) -> U
                 label = item.label,
                 icon = DsIcons.named(item.icon),
                 badgeText = item.badgeText,
-                onClick = { onAction(item.action) },
+                onClick = { onAction(item.action, item.id) },
             )
         },
         contentPadding = PaddingValues(horizontal = 16.dp),

@@ -139,7 +139,7 @@ class DefaultSduiPlacementsControllerTest {
         placementIds = ids,
         repository = repository,
         killSwitch = killSwitch,
-        stateFactory = SduiStateFactory { placements -> SduiUiState(placements.mapValues { (_, placement) -> placement.sections }, runtime = null) },
+        stateFactory = SduiStateFactory { placements, _ -> SduiUiState(placements.mapValues { (_, placement) -> placement.sections }, runtime = null) },
         mappingDispatcher = StandardTestDispatcher(testScheduler),
     )
 }
